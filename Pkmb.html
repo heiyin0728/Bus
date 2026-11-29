@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="交通開支">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>九巴月票回本＆極速到站（單機版）</title>
+  <title>交通開支</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background-color: #111827; color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -18,17 +19,19 @@
 <body class="pb-20">
 
   <!-- 跟隨網頁移動的紅色頁頂 -->
-  <header class="kmb-red px-4 pb-3.5 pt-11 shadow-lg flex justify-between items-center">
-    <div>
-      <h1 class="text-xl font-bold tracking-wider flex items-center gap-1.5">
-        <span>🚌 九巴月票管家</span>
-        <span class="text-[10px] bg-black/30 text-red-100 px-1.5 py-0.5 rounded font-semibold">單機版</span>
-      </h1>
-      <p class="text-xs text-red-100" id="current-month-label">載入中...</p>
+  <header class="kmb-red px-4 pb-3.5 pt-11 shadow-lg flex justify-between items-center gap-2">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-wider truncate">🚌 交通開支</h1>
+      <p class="text-xs text-red-100 truncate" id="current-month-label">載入中...</p>
     </div>
-    <button onclick="openSettings()" class="bg-black/25 hover:bg-black/35 px-3 py-1.5 rounded-lg text-sm font-bold active:scale-95">
-      ⚙️ 定位搜站 / 管理
-    </button>
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <button onclick="openShortcutModal()" class="bg-black/25 hover:bg-black/35 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold active:scale-95">
+        ⚡ 下載捷徑
+      </button>
+      <button onclick="openSettings()" class="bg-black/25 hover:bg-black/35 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold active:scale-95">
+        ⚙️ 管理
+      </button>
+    </div>
   </header>
 
   <!-- 延長月票每日提醒橫幅 (週期到期前2日起 / 月尾前2日起每日顯示) -->
@@ -227,7 +230,7 @@
       </div>
 
       <div id="unified-route-list" class="space-y-2.5">
-        <p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「定位搜站 / 管理」新增</p>
+        <p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「⚙️ 管理」新增</p>
       </div>
     </section>
 
@@ -332,7 +335,7 @@
                 💳 立即記賬 (免存路線)
               </button>
               <button onclick="addCustomRoute()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
-                💾 儲存路線 (本機儲存)
+                💾 儲存路線 (本機)
               </button>
             </div>
           </div>
@@ -355,14 +358,14 @@
           </div>
         </div>
 
-        <!-- 單機資料管理：清空所有本機儲存資料 -->
-        <div class="bg-red-950/30 p-3 rounded-xl border border-red-900/60 flex items-center justify-between gap-2">
+        <!-- 單機資料管理：一鍵清空全部本機紀錄 -->
+        <div class="bg-gray-900/80 p-3 rounded-xl border border-red-900/60 flex justify-between items-center gap-2">
           <div class="min-w-0">
-            <div class="text-xs font-bold text-red-300">單機儲存管理</div>
-            <div class="text-[11px] text-gray-400">清除所有車程、開支、路線與組別資料</div>
+            <div class="text-xs font-bold text-red-400">🧹 單機資料管理</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">所有資料僅儲存於此手機瀏覽器內</div>
           </div>
-          <button onclick="confirmClearAllLocalData()" class="flex-shrink-0 bg-red-700 hover:bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-lg active:scale-95">
-            🗑️ 清空全部資料
+          <button onclick="openResetDataModal()" class="flex-shrink-0 bg-red-950 hover:bg-red-900 border border-red-700/60 text-red-300 text-xs font-bold px-3 py-2 rounded-lg active:scale-95">
+            🗑️ 清除全部資料
           </button>
         </div>
 
@@ -465,10 +468,10 @@
     </div>
   </div>
 
-  <!-- 彈出卡片 5：刪除車程確認 Modal -->
+  <!-- 彈出卡片 5：刪除單筆紀錄確認 Modal -->
   <div id="delete-confirm-modal" onclick="if(event.target===this) closeDeleteModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
-      <h3 class="text-base font-bold text-red-400">🗑️ 確定刪除此項紀錄？</h3>
+      <h3 class="text-base font-bold text-red-400">🗑️ 確定刪除此程紀錄？</h3>
       <p id="delete-trip-summary" class="text-xs text-gray-300"></p>
       <div class="flex gap-2 pt-1">
         <button onclick="closeDeleteModal()" class="w-1/2 bg-gray-700 py-2 rounded-xl text-sm font-bold">取消</button>
@@ -526,7 +529,77 @@
     </div>
   </div>
 
-  <!-- 單機版主程式 (無 Firebase · 純本機 localStorage 儲存) -->
+  <!-- 彈出卡片 7：交通開支 iOS 捷徑下載 Modal -->
+  <div id="shortcut-modal" onclick="if(event.target===this) closeShortcutModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-gray-700 bg-gray-800">
+        <div>
+          <h3 class="text-base font-bold text-amber-300">⚡ 交通開支 · iOS 捷徑下載</h3>
+          <p class="text-[11px] text-gray-400">適用網址：bus-pi-ten.vercel.app/Pkmb.html</p>
+        </div>
+        <button onclick="closeShortcutModal()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8 rounded-full text-xl font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+        <div class="bg-gradient-to-br from-indigo-950 via-gray-900 to-sky-950 p-3.5 rounded-xl border border-indigo-400/60 space-y-3 shadow">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-extrabold text-indigo-300 text-sm">📥 「交通開支」iOS 捷徑</span>
+            <button type="button" onclick="toggleShortcutLinkEditor()" class="text-[11px] text-sky-300 underline font-bold">
+              ✏️ 更改連結
+            </button>
+          </div>
+
+          <a id="shortcut-download-btn" href="https://www.icloud.com/shortcuts/0e66930c4765489f8bb5bf77139fe0d7" target="_blank" rel="noopener" onclick="handleShortcutDownloadClick(event)"
+            class="w-full bg-indigo-600 hover:bg-indigo-500 py-3 px-3 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5 shadow active:scale-95 transition">
+            <span>📥 下載「交通開支」捷徑 (iOS Shortcuts)</span>
+            <span>➔</span>
+          </a>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div id="shortcut-download-url-display" class="text-[10px] text-indigo-200/80 break-all font-mono"></div>
+            <button type="button" onclick="copyShortcutDownloadUrl()" class="flex-shrink-0 bg-gray-800 hover:bg-gray-700 border border-indigo-500/40 px-2.5 py-1 rounded-lg text-[11px] font-bold text-sky-300 active:scale-95">
+              📋 複製
+            </button>
+          </div>
+
+          <!-- 可展開編輯 iCloud 捷徑下載連結 -->
+          <div id="shortcut-link-editor" class="hidden pt-2 border-t border-indigo-500/30 space-y-2">
+            <input id="shortcut-download-url-input" type="url" placeholder="https://www.icloud.com/shortcuts/..."
+              class="w-full bg-gray-950 border border-indigo-500/50 rounded-lg px-2.5 py-2 text-xs text-white">
+            <div class="flex gap-2">
+              <button type="button" onclick="saveShortcutDownloadUrl()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-1.5 rounded-lg font-bold text-white">
+                💾 儲存連結
+              </button>
+              <button type="button" onclick="resetShortcutDownloadUrl()" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-bold text-gray-200">
+                重設預設
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="openAppleShortcutsApp()" class="w-full bg-gray-700 hover:bg-gray-600 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95">
+          <span>📱 開啟 iPhone「捷徑」App</span>
+          <span>➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 8：清除全部本機資料確認 Modal -->
+  <div id="reset-data-modal" onclick="if(event.target===this) closeResetDataModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-red-700/70 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-red-400">⚠️ 確定清除全部本機資料？</h3>
+      <p class="text-xs text-gray-300 leading-relaxed">
+        此操作會永久刪除此手機上的<b>全部車程紀錄、額外交通開支、已儲存路線、自訂組別及月票購買日設定</b>，且無法復原。
+      </p>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeResetDataModal()" class="w-1/2 bg-gray-700 py-2.5 rounded-xl text-sm font-bold">取消</button>
+        <button onclick="confirmResetAllLocalData()" class="w-1/2 bg-red-600 hover:bg-red-500 py-2.5 rounded-xl text-sm font-bold text-white">確定全部清除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 單機版主邏輯 (100% LocalStorage · 無外部雲端依賴) -->
   <script>
     // 月票 1 張 / 2 張成本與回贈後成本設定
     const PASS_PRICING = {
@@ -536,75 +609,37 @@
 
     const AUTO_STOP_RADIUS_METERS = 50;
 
-    // 單機版專用本機儲存鍵值
+    // 單機版專用 Storage Keys
     const STORAGE_KEYS = {
-      INIT_FLAG: 'kmb_standalone_clean_init_v1',
-      ROUTES: 'kmb_standalone_routes_v1',
-      GROUPS: 'kmb_standalone_groups_v1',
-      TRIPS: 'kmb_standalone_trips_v1',
-      EXTRA: 'kmb_standalone_extra_v1',
-      PASS_DATE: 'kmb_standalone_pass_date_v1',
-      PASS_QTY: 'kmb_standalone_pass_qty_v1',
-      ACTIVE_GROUP: 'kmb_standalone_active_group_v1',
-      LAST_NAMED_GROUP: 'kmb_standalone_last_named_group_v1',
-      LAST_GPS: 'kmb_standalone_last_gps_v1'
+      SAVED_ROUTES: 'pkmb_saved_routes_v1',
+      CUSTOM_GROUPS: 'pkmb_custom_groups_v1',
+      TRIPS: 'pkmb_trips_v1',
+      EXTRA_EXPENSES: 'pkmb_extra_expenses_v1',
+      PASS_PURCHASE_DATE: 'pkmb_pass_purchase_date_v1',
+      PASS_QUANTITY: 'pkmb_pass_quantity_v1',
+      LAST_ACTIVE_GROUP: 'pkmb_last_active_group_v1',
+      LAST_OPENED_NAMED_GROUP: 'pkmb_last_opened_named_group_v1',
+      LAST_GPS: 'pkmb_last_gps_v1',
+      STOPS_CACHE: 'pkmb_all_stops_cache_v1',
+      ROUTE_FARES_CACHE: 'pkmb_route_fares_cache_v1',
+      STOP_FARES_CACHE: 'pkmb_stop_fares_cache_v1',
+      SHORTCUT_DOWNLOAD_URL: 'pkmb_shortcut_download_url_v1'
     };
 
-    // 公共車站與官方定價表快取鍵值（唯讀參考資料）
-    const STOPS_CACHE_KEY = 'kmb_all_stops_cache_v1';
-    const ROUTE_FARES_CACHE_KEY = 'kmb_route_fares_only_v4';
-    const STOP_FARES_CACHE_KEY = 'kmb_stop_fares_only_v4';
+    const DEFAULT_SHORTCUT_DOWNLOAD_URL = 'https://www.icloud.com/shortcuts/0e66930c4765489f8bb5bf77139fe0d7';
 
-    // 首次開啟單機版時，徹底清除舊雲端版遺留的所有儲存資料
-    function purgeLegacyUserDataOnce() {
-      if (localStorage.getItem(STORAGE_KEYS.INIT_FLAG) === '1') return;
-      const legacyKeys = [
-        'kmb_offline_queue_v2',
-        'kmb_extra_offline_queue_v1',
-        'kmb_extra_cache_v1',
-        'kmb_saved_routes_cache_v2',
-        'kmb_trips_cache_v1',
-        'kmb_last_gps_v1',
-        'kmb_pass_purchase_date_v1',
-        'kmb_pass_quantity_v1',
-        'kmb_last_active_group_v1',
-        'kmb_last_opened_named_group_v1'
-      ];
-      legacyKeys.forEach(k => localStorage.removeItem(k));
-      localStorage.setItem(STORAGE_KEYS.INIT_FLAG, '1');
-    }
-    purgeLegacyUserDataOnce();
-
-    function readJsonStorage(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return parsed ?? fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function writeJsonStorage(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch { /* 略過儲存空間限制 */ }
-    }
-
-    // 讀取單機本機資料（預設全空）
-    let savedRoutes = readJsonStorage(STORAGE_KEYS.ROUTES, []);
-    let customGroups = readJsonStorage(STORAGE_KEYS.GROUPS, []);
-    let localTrips = readJsonStorage(STORAGE_KEYS.TRIPS, []);
-    let localExtraExpenses = readJsonStorage(STORAGE_KEYS.EXTRA, []);
-    let passPurchaseDate = localStorage.getItem(STORAGE_KEYS.PASS_DATE) || '';
-    let passQuantity = Number(localStorage.getItem(STORAGE_KEYS.PASS_QTY)) === 2 ? 2 : 1;
-    let activeGroupFilter = localStorage.getItem(STORAGE_KEYS.ACTIVE_GROUP) || 'auto';
-    let lastOpenedNamedGroupId = localStorage.getItem(STORAGE_KEYS.LAST_NAMED_GROUP) || '';
-    let lastUserCoords = readJsonStorage(STORAGE_KEYS.LAST_GPS, null);
-
+    let savedRoutes = [];
+    let customGroups = [];
+    let trips = [];
+    let extraExpenses = [];
+    let passPurchaseDate = localStorage.getItem(STORAGE_KEYS.PASS_PURCHASE_DATE) || '';
+    let passQuantity = Number(localStorage.getItem(STORAGE_KEYS.PASS_QUANTITY)) === 2 ? 2 : 1;
+    let activeGroupFilter = localStorage.getItem(STORAGE_KEYS.LAST_ACTIVE_GROUP) || 'auto';
+    let lastOpenedNamedGroupId = localStorage.getItem(STORAGE_KEYS.LAST_OPENED_NAMED_GROUP) || '';
+    let shortcutDownloadUrl = localStorage.getItem(STORAGE_KEYS.SHORTCUT_DOWNLOAD_URL) || DEFAULT_SHORTCUT_DOWNLOAD_URL;
     let autoMatchedStopInfo = null;
     let isDetectingAutoStop = false;
+
     let backupBeforeSort = null;
     let routeDistPreview = {};
     let etaCache = {};
@@ -620,16 +655,81 @@
     let isSavedRoutesExpanded = false;
 
     // 定位與選線暫存狀態
+    let lastUserCoords = null;
     let nearbyGroupedRoutes = {};
     let currentSelectedNearbyKey = null;
     let isFullStopsExpanded = false;
 
+    // 啟動時立即讀取本機資料
+    function loadAllFromLocalStorage() {
+      try {
+        const r = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_ROUTES) || '[]');
+        savedRoutes = Array.isArray(r) ? r : [];
+      } catch { savedRoutes = []; }
+
+      try {
+        const g = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_GROUPS) || '[]');
+        customGroups = Array.isArray(g) ? g : [];
+      } catch { customGroups = []; }
+
+      try {
+        const t = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRIPS) || '[]');
+        trips = Array.isArray(t) ? t : [];
+      } catch { trips = []; }
+
+      try {
+        const e = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXTRA_EXPENSES) || '[]');
+        extraExpenses = Array.isArray(e) ? e : [];
+      } catch { extraExpenses = []; }
+
+      try {
+        const gps = JSON.parse(localStorage.getItem(STORAGE_KEYS.LAST_GPS) || 'null');
+        if (gps && gps.lat && gps.lng) lastUserCoords = gps;
+      } catch { lastUserCoords = null; }
+
+      if (activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
+        if (!customGroups.some(g => g.id === activeGroupFilter)) {
+          activeGroupFilter = 'auto';
+          localStorage.setItem(STORAGE_KEYS.LAST_ACTIVE_GROUP, 'auto');
+        }
+      }
+    }
+
+    function saveSettingsToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(savedRoutes));
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_GROUPS, JSON.stringify(customGroups));
+        localStorage.setItem(STORAGE_KEYS.PASS_PURCHASE_DATE, passPurchaseDate);
+        localStorage.setItem(STORAGE_KEYS.PASS_QUANTITY, String(passQuantity));
+        localStorage.setItem(STORAGE_KEYS.LAST_ACTIVE_GROUP, activeGroupFilter);
+        if (lastOpenedNamedGroupId) {
+          localStorage.setItem(STORAGE_KEYS.LAST_OPENED_NAMED_GROUP, lastOpenedNamedGroupId);
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.LAST_OPENED_NAMED_GROUP);
+        }
+      } catch { /* 略過儲存空間限制 */ }
+    }
+
+    function saveTripsToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TRIPS, JSON.stringify(trips));
+      } catch { /* 略過 */ }
+    }
+
+    function saveExtraExpensesToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.EXTRA_EXPENSES, JSON.stringify(extraExpenses));
+      } catch { /* 略過 */ }
+    }
+
+    loadAllFromLocalStorage();
+
     // 官方車費快取
     let officialFareDB = { routeFares: {}, stopFares: {} };
 
-    // 八達通自動觸發參數解析
+    // 八達通自動觸發參數解析（自動清理空白字元）
     const urlParams = new URLSearchParams(window.location.search);
-    const isOctopusTrigger = urlParams.get('octopus') === '1';
+    const isOctopusTrigger = (urlParams.get('octopus') || '').trim() === '1';
     const rawOctopusAmount = urlParams.get('amount');
     const rawOctopusMerchant = (urlParams.get('merchant') || urlParams.get('category') || '').trim();
     let octopusHandled = false;
@@ -643,26 +743,12 @@
     let editingTripTarget = null;
     let deletingTripTarget = null;
 
-    function persistAllLocalState() {
-      writeJsonStorage(STORAGE_KEYS.ROUTES, savedRoutes);
-      writeJsonStorage(STORAGE_KEYS.GROUPS, customGroups);
-      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
-      writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
-      localStorage.setItem(STORAGE_KEYS.PASS_DATE, passPurchaseDate);
-      localStorage.setItem(STORAGE_KEYS.PASS_QTY, String(passQuantity));
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_GROUP, activeGroupFilter);
-      if (lastOpenedNamedGroupId) {
-        localStorage.setItem(STORAGE_KEYS.LAST_NAMED_GROUP, lastOpenedNamedGroupId);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.LAST_NAMED_GROUP);
-      }
-    }
-
     function persistActiveGroupChoice(filterId) {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_GROUP, filterId);
+      activeGroupFilter = filterId;
+      localStorage.setItem(STORAGE_KEYS.LAST_ACTIVE_GROUP, filterId);
       if (filterId && filterId !== 'auto' && filterId !== 'none') {
         lastOpenedNamedGroupId = filterId;
-        localStorage.setItem(STORAGE_KEYS.LAST_NAMED_GROUP, filterId);
+        localStorage.setItem(STORAGE_KEYS.LAST_OPENED_NAMED_GROUP, filterId);
       }
     }
 
@@ -768,7 +854,7 @@
         ? `剩 ${cycle.daysToCycleEnd} 日`
         : (cycle.daysToCycleEnd === 0 ? '今日到期' : `尚餘 ${Math.abs(cycle.daysToCycleEnd)} 日開始`);
 
-      document.getElementById('current-month-label').innerText = `月票週期：${cycle.rangeText} (${cycle.cycleDays}日 · ${countdownText})`;
+      document.getElementById('current-month-label').innerText = `單機版 · ${cycle.rangeText} (${cycle.cycleDays}日 · ${countdownText})`;
       document.getElementById('cycle-range-badge').innerText = cycle.rangeText;
       document.getElementById('cycle-days-badge').innerText = String(cycle.cycleDays);
 
@@ -791,7 +877,7 @@
     function checkAndRenderRenewalReminder(cycle = computePassCycleInfo()) {
       const banner = document.getElementById('renewal-reminder-banner');
       const textEl = document.getElementById('renewal-reminder-text');
-      const dismissKey = `kmb_standalone_renewal_dismissed_${cycle.todayDateStr}`;
+      const dismissKey = `pkmb_renewal_dismissed_${cycle.todayDateStr}`;
 
       if (localStorage.getItem(dismissKey) === '1') {
         banner.classList.add('hidden');
@@ -828,7 +914,7 @@
 
     window.dismissRenewalReminderToday = () => {
       const hk = getHKTimeInfo();
-      localStorage.setItem(`kmb_standalone_renewal_dismissed_${hk.dateStr}`, '1');
+      localStorage.setItem(`pkmb_renewal_dismissed_${hk.dateStr}`, '1');
       document.getElementById('renewal-reminder-banner').classList.add('hidden');
       showToast("已略過今日提醒，明日會繼續提醒");
     };
@@ -846,7 +932,7 @@
     window.setPassQuantity = (qty) => {
       const validQty = qty === 2 ? 2 : 1;
       passQuantity = validQty;
-      localStorage.setItem(STORAGE_KEYS.PASS_QTY, String(validQty));
+      saveSettingsToLocal();
       recalculateAndRenderAll();
       const days = getCycleDaysCount(validQty);
       showToast(`🎫 已切換為 ${validQty} 張月票（${days}日週期 · 成本 $${PASS_PRICING[validQty].cost}）`);
@@ -900,7 +986,7 @@
       const val = document.getElementById('pass-purchase-date-input').value;
       if (!val) return showToast("⚠️ 請選擇購買日期", true);
       passPurchaseDate = val;
-      localStorage.setItem(STORAGE_KEYS.PASS_DATE, passPurchaseDate);
+      saveSettingsToLocal();
       const cycle = updateCycleHeaderLabels();
       recalculateAndRenderAll();
       closePassDateModal();
@@ -1015,6 +1101,124 @@
       setSavedRoutesDrawerExpanded(!isSavedRoutesExpanded);
     };
 
+    // 捷徑下載連結管理
+    function updateShortcutDownloadUI() {
+      const btn = document.getElementById('shortcut-download-btn');
+      const disp = document.getElementById('shortcut-download-url-display');
+      const input = document.getElementById('shortcut-download-url-input');
+      const currentUrl = (shortcutDownloadUrl || DEFAULT_SHORTCUT_DOWNLOAD_URL).trim();
+
+      if (input) input.value = currentUrl;
+      if (btn) {
+        btn.href = currentUrl;
+        btn.setAttribute('target', '_blank');
+        btn.setAttribute('rel', 'noopener');
+      }
+      if (disp) {
+        disp.innerText = currentUrl;
+      }
+    }
+
+    window.openShortcutModal = () => {
+      updateShortcutDownloadUI();
+      document.getElementById('shortcut-modal').classList.remove('hidden');
+    };
+    window.closeShortcutModal = () => {
+      document.getElementById('shortcut-modal').classList.add('hidden');
+    };
+    window.toggleShortcutLinkEditor = () => {
+      const editor = document.getElementById('shortcut-link-editor');
+      if (!editor) return;
+      editor.classList.toggle('hidden');
+      if (!editor.classList.contains('hidden')) {
+        const input = document.getElementById('shortcut-download-url-input');
+        if (input) input.focus();
+      }
+    };
+    window.saveShortcutDownloadUrl = () => {
+      const input = document.getElementById('shortcut-download-url-input');
+      const val = (input ? input.value : '').trim();
+      if (!val || !/^https?:\/\//i.test(val)) {
+        return showToast("⚠️ 請輸入以 https:// 開頭的捷徑連結", true);
+      }
+      shortcutDownloadUrl = val;
+      localStorage.setItem(STORAGE_KEYS.SHORTCUT_DOWNLOAD_URL, val);
+      updateShortcutDownloadUI();
+      document.getElementById('shortcut-link-editor').classList.add('hidden');
+      showToast("💾 已儲存捷徑下載連結");
+    };
+    window.resetShortcutDownloadUrl = () => {
+      shortcutDownloadUrl = DEFAULT_SHORTCUT_DOWNLOAD_URL;
+      localStorage.removeItem(STORAGE_KEYS.SHORTCUT_DOWNLOAD_URL);
+      updateShortcutDownloadUI();
+      document.getElementById('shortcut-link-editor').classList.add('hidden');
+      showToast("✅ 已重設為預設捷徑連結");
+    };
+    window.copyShortcutDownloadUrl = async () => {
+      const currentUrl = (shortcutDownloadUrl || DEFAULT_SHORTCUT_DOWNLOAD_URL).trim();
+      try {
+        await navigator.clipboard.writeText(currentUrl);
+        showToast("📋 已複製捷徑下載連結");
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = currentUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast("📋 已複製捷徑下載連結");
+      }
+    };
+    window.handleShortcutDownloadClick = () => {
+      const currentUrl = (shortcutDownloadUrl || DEFAULT_SHORTCUT_DOWNLOAD_URL).trim();
+      const btn = document.getElementById('shortcut-download-btn');
+      if (btn && currentUrl) btn.href = currentUrl;
+    };
+    window.openAppleShortcutsApp = () => {
+      window.location.href = 'shortcuts://';
+    };
+
+    window.openResetDataModal = () => {
+      document.getElementById('reset-data-modal').classList.remove('hidden');
+    };
+    window.closeResetDataModal = () => {
+      document.getElementById('reset-data-modal').classList.add('hidden');
+    };
+    window.confirmResetAllLocalData = () => {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('pkmb_') || k.startsWith('kmb_'))) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+
+      savedRoutes = [];
+      customGroups = [];
+      trips = [];
+      extraExpenses = [];
+      passPurchaseDate = '';
+      passQuantity = 1;
+      activeGroupFilter = 'auto';
+      lastOpenedNamedGroupId = '';
+      shortcutDownloadUrl = DEFAULT_SHORTCUT_DOWNLOAD_URL;
+      autoMatchedStopInfo = null;
+      lastUserCoords = null;
+      etaCache = {};
+      destCache = {};
+
+      closeResetDataModal();
+      closeSettings();
+      updateShortcutDownloadUI();
+      populateStep3GroupSelect();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      recalculateAndRenderAll();
+      showToast("🗑️ 已清除全部本機儲存資料");
+    };
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeSettings();
@@ -1023,6 +1227,8 @@
         closeEditTimeModal();
         closeDeleteModal();
         closeExtraExpenseModal();
+        closeShortcutModal();
+        closeResetDataModal();
       }
     });
 
@@ -1097,8 +1303,8 @@
         }
         fetchedRouteStopFareSet.add(cacheKey);
         try {
-          localStorage.setItem(ROUTE_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: officialFareDB.routeFares }));
-          localStorage.setItem(STOP_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: officialFareDB.stopFares }));
+          localStorage.setItem(STORAGE_KEYS.ROUTE_FARES_CACHE, JSON.stringify({ ts: Date.now(), data: officialFareDB.routeFares }));
+          localStorage.setItem(STORAGE_KEYS.STOP_FARES_CACHE, JSON.stringify({ ts: Date.now(), data: officialFareDB.stopFares }));
         } catch { /* 略過 */ }
         return true;
       } catch {
@@ -1109,8 +1315,8 @@
     window.initOfficialFares = async (forceRefresh = false) => {
       const statusEl = document.getElementById('fare-db-status');
 
-      const cachedRoute = JSON.parse(localStorage.getItem(ROUTE_FARES_CACHE_KEY) || 'null');
-      const cachedStop = JSON.parse(localStorage.getItem(STOP_FARES_CACHE_KEY) || 'null');
+      const cachedRoute = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROUTE_FARES_CACHE) || 'null');
+      const cachedStop = JSON.parse(localStorage.getItem(STORAGE_KEYS.STOP_FARES_CACHE) || 'null');
 
       if (cachedRoute && Object.keys(cachedRoute.data || {}).length > 0) {
         officialFareDB.routeFares = cachedRoute.data;
@@ -1153,7 +1359,7 @@
 
         officialFareDB.routeFares = routeFares;
         try {
-          localStorage.setItem(ROUTE_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: routeFares }));
+          localStorage.setItem(STORAGE_KEYS.ROUTE_FARES_CACHE, JSON.stringify({ ts: Date.now(), data: routeFares }));
         } catch { /* 略過 */ }
 
         if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(routeFares).length} 條線)`;
@@ -1196,7 +1402,7 @@
         if (Object.keys(stopFares).length > 0) {
           officialFareDB.stopFares = stopFares;
           try {
-            localStorage.setItem(STOP_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stopFares }));
+            localStorage.setItem(STORAGE_KEYS.STOP_FARES_CACHE, JSON.stringify({ ts: Date.now(), data: stopFares }));
           } catch { /* 略過 */ }
           if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(officialFareDB.routeFares).length} 條線含分段)`;
           if (Object.keys(nearbyGroupedRoutes).length > 0) renderNearbyGroupedRoutesList();
@@ -1253,54 +1459,7 @@
     }
 
     // ==========================================
-    // 1. 單機設定與資料同步更新輔助
-    // ==========================================
-    function saveSettingsLocally(newList = savedRoutes, newGroups = customGroups, newPurchaseDate = passPurchaseDate, newPassQty = passQuantity) {
-      savedRoutes = newList;
-      customGroups = newGroups;
-      passPurchaseDate = newPurchaseDate;
-      passQuantity = newPassQty;
-      persistAllLocalState();
-
-      populateStep3GroupSelect();
-      renderManageList();
-      renderGroupTabs();
-      renderUnifiedRouteCards();
-      refreshAllEtas();
-      recalculateAndRenderAll();
-    }
-
-    window.confirmClearAllLocalData = () => {
-      const ok = window.confirm("確定要清空所有單機儲存資料（包括車程紀錄、額外交通開支、常用路線及組別）嗎？此操作無法復原。");
-      if (!ok) return;
-
-      savedRoutes = [];
-      customGroups = [];
-      localTrips = [];
-      localExtraExpenses = [];
-      passPurchaseDate = '';
-      passQuantity = 1;
-      activeGroupFilter = 'auto';
-      lastOpenedNamedGroupId = '';
-      autoMatchedStopInfo = null;
-      lastOctopusRecord = null;
-      etaCache = {};
-      destCache = {};
-
-      persistAllLocalState();
-      document.getElementById('octopus-banner').classList.add('hidden');
-
-      populateStep3GroupSelect();
-      renderManageList();
-      renderGroupTabs();
-      renderUnifiedRouteCards();
-      recalculateAndRenderAll();
-      closeSettings();
-      showToast("🗑️ 已清空所有本機儲存資料");
-    };
-
-    // ==========================================
-    // 2. 渲染進度卡片（1/2張月票成本 + 車程紀錄 + 額外交通開支）
+    // 1. 渲染進度卡片（1/2張月票成本 + 車程紀錄 + 額外交通開支）
     // ==========================================
     function recalculateAndRenderAll() {
       const cycle = updateCycleHeaderLabels();
@@ -1313,7 +1472,7 @@
       document.getElementById('pass-cost-display').innerText = String(passCost);
       document.getElementById('rebate-cost-display').innerText = rebatePassCost.toFixed(2);
 
-      const allTrips = localTrips
+      const allTrips = trips
         .filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs)
         .sort((a, b) => b.timestamp - a.timestamp);
 
@@ -1392,11 +1551,12 @@
 
       // 渲染額外交通開支欄與總計
       renderExtraExpensesSection(cycle);
+
       renderSuggestedRoutes(allTrips);
     }
 
     function renderExtraExpensesSection(cycle) {
-      const allExtras = localExtraExpenses
+      const allExtras = extraExpenses
         .filter(e => e.timestamp >= cycle.startMs && e.timestamp <= cycle.endMs)
         .sort((a, b) => b.timestamp - a.timestamp);
 
@@ -1442,7 +1602,7 @@
     }
 
     // ==========================================
-    // 3. 單機即時記帳 ＆ 額外交通開支新增/更新
+    // 2. 本機即時記帳 ＆ 額外交通開支新增/更新
     // ==========================================
     function createInstantTripRecord({ route, fare, stopName = '' }) {
       const hk = getHKTimeInfo();
@@ -1452,7 +1612,7 @@
       const nowMs = Date.now();
       const id = 'trip_' + nowMs + '_' + Math.random().toString(36).slice(2, 6);
 
-      const newItem = {
+      const newTrip = {
         id,
         month: hk.monthStr,
         route: cleanRoute,
@@ -1460,8 +1620,8 @@
         stopName: cleanStop,
         timestamp: nowMs
       };
-      localTrips.unshift(newItem);
-      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      trips.unshift(newTrip);
+      saveTripsToLocal();
       recalculateAndRenderAll();
       return { type: 'trip', id };
     }
@@ -1472,13 +1632,13 @@
       const numFare = Number(fare || 0);
       const cleanStop = simplifyStopName(stopName);
 
-      localTrips = localTrips.map(t => t.id === recordRef.id ? {
+      trips = trips.map(t => t.id === recordRef.id ? {
         ...t,
         route: cleanRoute,
         fare: numFare,
         stopName: cleanStop
       } : t);
-      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      saveTripsToLocal();
       recalculateAndRenderAll();
     }
 
@@ -1497,8 +1657,8 @@
         note: cleanNote,
         timestamp
       };
-      localExtraExpenses.unshift(newItem);
-      writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+      extraExpenses.unshift(newItem);
+      saveExtraExpensesToLocal();
       recalculateAndRenderAll();
       return { type: 'extra', id, title: cleanTitle, amount: numAmount, note: cleanNote, timestamp };
     }
@@ -1512,7 +1672,7 @@
     };
 
     // ==========================================
-    // 4. 八達通拍卡自動分流引擎：
+    // 3. 八達通拍卡自動分流引擎：
     //    - 巴士 + $0 -> 今期車程紀錄 (自動推算路線及官方正價)
     //    - 非 $0 (金額 > 0) -> 自動加入「額外交通開支」及總計
     // ==========================================
@@ -1531,7 +1691,7 @@
       const currentHour = getHKTimeInfo().hour;
       const byRoute = {};
 
-      localTrips.forEach(t => {
+      trips.forEach(t => {
         const rNo = String(t.route || '').trim().toUpperCase();
         if (!rNo || rNo === '推算中') return;
         if (!byRoute[rNo]) {
@@ -1633,7 +1793,9 @@
         });
         userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         lastUserCoords = userCoords;
-        writeJsonStorage(STORAGE_KEYS.LAST_GPS, userCoords);
+        try {
+          localStorage.setItem(STORAGE_KEYS.LAST_GPS, JSON.stringify(userCoords));
+        } catch { /* 略過 */ }
       } catch {
         userCoords = lastUserCoords;
       }
@@ -1753,7 +1915,7 @@
       candidates.sort((a, b) => (b.score - a.score) || (a.dist - b.dist));
 
       if (candidates.length === 0) {
-        detailEl.innerText = '已建立 $0 紀錄，請先儲存至少一條常用路線或手動編輯';
+        detailEl.innerText = '已建立 $0 紀錄，請先在「⚙️ 管理」新增至少一條路線';
         return;
       }
 
@@ -1805,13 +1967,13 @@
         const target = lastOctopusRecord;
         lastOctopusRecord = null;
         if (target.type === 'extra') {
-          localExtraExpenses = localExtraExpenses.filter(e => e.id !== target.id);
-          writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+          extraExpenses = extraExpenses.filter(e => e.id !== target.id);
+          saveExtraExpensesToLocal();
           recalculateAndRenderAll();
           showToast("🗑️ 已撤銷剛才的八達通額外開支");
         } else {
-          localTrips = localTrips.filter(t => t.id !== target.id);
-          writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+          trips = trips.filter(t => t.id !== target.id);
+          saveTripsToLocal();
           recalculateAndRenderAll();
           showToast("🗑️ 已撤銷剛才的八達通自動紀錄");
         }
@@ -1819,7 +1981,7 @@
     };
 
     // ==========================================
-    // 5. 編輯車程時間、刪除確認 ＆ 新增/手動編輯額外交通開支視窗
+    // 4. 編輯車程時間、刪除確認 ＆ 新增/手動編輯額外交通開支視窗
     // ==========================================
     window.openEditTimeModal = (id, timestamp, route, fare) => {
       editingTripTarget = { id };
@@ -1845,12 +2007,12 @@
       const newHK = getHKTimeInfo(new Date(newTimestamp));
       const { id } = editingTripTarget;
 
-      localTrips = localTrips.map(t => t.id === id ? {
+      trips = trips.map(t => t.id === id ? {
         ...t,
         timestamp: newTimestamp,
         month: newHK.monthStr
       } : t);
-      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      saveTripsToLocal();
       recalculateAndRenderAll();
       closeEditTimeModal();
       showToast(`🕒 已更新時間為 ${newHK.month}/${newHK.day} ${String(newHK.hour).padStart(2, '0')}:${String(newHK.minute).padStart(2, '0')}`);
@@ -1875,15 +2037,15 @@
       if (!deletingTripTarget) return;
       const { kind, id } = deletingTripTarget;
       if (kind === 'extra') {
-        localExtraExpenses = localExtraExpenses.filter(e => e.id !== id);
-        writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+        extraExpenses = extraExpenses.filter(e => e.id !== id);
+        saveExtraExpensesToLocal();
         recalculateAndRenderAll();
         showToast("🗑️ 已刪除額外交通開支");
       } else {
-        localTrips = localTrips.filter(t => t.id !== id);
-        writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+        trips = trips.filter(t => t.id !== id);
+        saveTripsToLocal();
         recalculateAndRenderAll();
-        showToast("🗑️ 已刪除車程紀錄");
+        showToast("🗑️ 已刪除紀錄");
       }
       closeDeleteModal();
     };
@@ -1926,7 +2088,7 @@
       const newHK = getHKTimeInfo(new Date(newTimestamp));
 
       if (editId) {
-        localExtraExpenses = localExtraExpenses.map(e => e.id === editId ? {
+        extraExpenses = extraExpenses.map(e => e.id === editId ? {
           ...e,
           title,
           amount,
@@ -1934,7 +2096,7 @@
           timestamp: newTimestamp,
           month: newHK.monthStr
         } : e);
-        writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+        saveExtraExpensesToLocal();
         recalculateAndRenderAll();
 
         if (lastOctopusRecord && lastOctopusRecord.type === 'extra' && lastOctopusRecord.id === editId) {
@@ -1950,7 +2112,7 @@
     };
 
     // ==========================================
-    // 6. 智能建議路線（預設縮細 · 僅記錄非儲存路線並按乘搭次數排序）
+    // 5. 智能建議路線（預設縮細 · 僅記錄非儲存路線並按乘搭次數排序）
     // ==========================================
     function renderSuggestedRoutes(allTrips = null) {
       const section = document.getElementById('suggested-section');
@@ -1958,7 +2120,7 @@
       const countPill = document.getElementById('suggested-count-pill');
 
       const cycle = computePassCycleInfo();
-      const tripsSource = allTrips || localTrips.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs);
+      const tripsSource = allTrips || trips.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs);
 
       if (tripsSource.length === 0) {
         section.classList.add('hidden');
@@ -2013,7 +2175,7 @@
     }
 
     // ==========================================
-    // 7. 巴士站 50m 自動定位、無滑動組別篩選、組別/路線排序 ＆ 最後開啟組別
+    // 6. 巴士站 50m 自動定位、無滑動組別篩選、組別/路線排序 ＆ 最後開啟組別
     // ==========================================
     function getActiveTargetGroup() {
       if (activeGroupFilter && activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
@@ -2029,7 +2191,6 @@
 
       const pills = [];
 
-      // 1. 自動定位按鈕（50m 範圍）
       const isAuto = activeGroupFilter === 'auto';
       pills.push(`
         <button data-tab-id="auto" onclick="selectGroupFilter('auto')"
@@ -2038,7 +2199,6 @@
         </button>
       `);
 
-      // 2. 自訂組別按鈕
       customGroups.forEach((g, idx) => {
         const isSelected = activeGroupFilter === g.id;
         if (isMainSortMode) {
@@ -2109,33 +2269,33 @@
 
       if (filterId === 'auto') {
         if (activeGroupFilter === 'auto') {
-          activeGroupFilter = 'none';
           autoMatchedStopInfo = null;
           persistActiveGroupChoice('none');
+          saveSettingsToLocal();
           renderGroupTabs();
           renderUnifiedRouteCards();
           refreshAllEtas();
           return;
         }
-        activeGroupFilter = 'auto';
         persistActiveGroupChoice('auto');
+        saveSettingsToLocal();
         detectAutoBusStop(true);
         return;
       }
 
       if (activeGroupFilter === filterId) {
-        activeGroupFilter = 'none';
         autoMatchedStopInfo = null;
         persistActiveGroupChoice('none');
+        saveSettingsToLocal();
         renderGroupTabs();
         renderUnifiedRouteCards();
         refreshAllEtas();
         return;
       }
 
-      activeGroupFilter = filterId;
       autoMatchedStopInfo = null;
       persistActiveGroupChoice(filterId);
+      saveSettingsToLocal();
       renderGroupTabs();
       renderUnifiedRouteCards();
       refreshAllEtas();
@@ -2169,7 +2329,9 @@
         try {
           const { latitude, longitude } = pos.coords;
           lastUserCoords = { lat: latitude, lng: longitude };
-          writeJsonStorage(STORAGE_KEYS.LAST_GPS, lastUserCoords);
+          try {
+            localStorage.setItem(STORAGE_KEYS.LAST_GPS, JSON.stringify(lastUserCoords));
+          } catch { /* 略過 */ }
 
           const allStops = await getAllKmbStopsCached();
           const stopsWithin50m = allStops
@@ -2406,16 +2568,17 @@
       routeDistPreview = {};
       document.getElementById('sort-mode-banner').classList.add('hidden');
       restoreDefaultMainControls();
+      saveSettingsToLocal();
       if (restoreAutoFilterAfterSort) {
         restoreAutoFilterAfterSort = false;
         activeGroupFilter = 'auto';
         detectAutoBusStop(false);
-        showToast("✅ 已儲存本機排序");
+        showToast("✅ 已儲存排序");
         return;
       }
       renderGroupTabs();
       renderUnifiedRouteCards();
-      showToast("✅ 已儲存本機排序");
+      showToast("✅ 已儲存排序");
     };
 
     window.cancelMainSortMode = () => {
@@ -2424,9 +2587,10 @@
       document.getElementById('sort-mode-banner').classList.add('hidden');
       restoreDefaultMainControls();
       if (backupBeforeSort) {
-        const { list, groups } = backupBeforeSort;
+        savedRoutes = backupBeforeSort.list;
+        customGroups = backupBeforeSort.groups;
         backupBeforeSort = null;
-        saveSettingsLocally(list, groups);
+        saveSettingsToLocal();
       }
       if (restoreAutoFilterAfterSort) {
         restoreAutoFilterAfterSort = false;
@@ -2470,8 +2634,7 @@
         } else {
           return;
         }
-        const updatedGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
-        saveSettingsLocally(savedRoutes, updatedGroups);
+        customGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
       } else {
         const updated = [...savedRoutes];
         if (direction === 'top' && idxInView > 0) {
@@ -2484,8 +2647,12 @@
         } else {
           return;
         }
-        saveSettingsLocally(updated, customGroups);
+        savedRoutes = updated;
       }
+      saveSettingsToLocal();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
     };
 
     window.sortSavedRoutesByGPS = () => {
@@ -2514,12 +2681,14 @@
           if (targetGroup) {
             const keys = [...(targetGroup.routeKeys || [])];
             keys.sort((a, b) => (distMap[a] ?? Infinity) - (distMap[b] ?? Infinity));
-            const updatedGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
-            saveSettingsLocally(savedRoutes, updatedGroups);
+            customGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
           } else {
-            const sortedList = [...savedRoutes].sort((a, b) => (distMap[getRouteKey(a)] ?? Infinity) - (distMap[getRouteKey(b)] ?? Infinity));
-            saveSettingsLocally(sortedList, customGroups);
+            savedRoutes = [...savedRoutes].sort((a, b) => (distMap[getRouteKey(a)] ?? Infinity) - (distMap[getRouteKey(b)] ?? Infinity));
           }
+          saveSettingsToLocal();
+          renderManageList();
+          renderGroupTabs();
+          renderUnifiedRouteCards();
           showToast("📍 已根據目前位置由近至遠排序");
         } catch (e) {
           showToast("❌ 定位排序出錯：" + e.message, true);
@@ -2599,7 +2768,7 @@
 
       // 模式 B：顯示指定組別路線，或（未選擇組別 / 自動定位未進入 50m 範圍）顯示全部已儲存路線
       if (savedRoutes.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「定位搜站 / 管理」新增</p>`;
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「⚙️ 管理」新增</p>`;
         return;
       }
 
@@ -2718,7 +2887,7 @@
     }, 30000);
 
     // ==========================================
-    // 8. 自訂組別管理 ＆ 組別排序控制
+    // 7. 自訂組別管理 ＆ 組別排序控制
     // ==========================================
     window.openGroupManager = () => {
       resetGroupForm();
@@ -2734,7 +2903,7 @@
     function renderGroupChecklist(selectedKeys = []) {
       const box = document.getElementById('group-routes-checklist');
       if (savedRoutes.length === 0) {
-        box.innerHTML = `<p class="text-gray-500">請先在「定位搜站 / 管理」新增巴士路線</p>`;
+        box.innerHTML = `<p class="text-gray-500">請先在「⚙️ 管理」新增巴士路線</p>`;
         return;
       }
       const set = new Set(selectedKeys);
@@ -2795,15 +2964,17 @@
         routeKeys: orderedKeys
       };
 
-      const updatedGroups = editId
+      customGroups = editId
         ? customGroups.map(g => g.id === editId ? groupObj : g)
         : [...customGroups, groupObj];
 
-      activeGroupFilter = groupObj.id;
       persistActiveGroupChoice(groupObj.id);
-      saveSettingsLocally(savedRoutes, updatedGroups);
+      saveSettingsToLocal();
       resetGroupForm();
       renderExistingGroupsList();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
       showToast(`💾 已儲存組別「${name}」`);
     };
 
@@ -2819,24 +2990,27 @@
       } else {
         return;
       }
-      saveSettingsLocally(savedRoutes, updated);
+      customGroups = updated;
+      saveSettingsToLocal();
       renderExistingGroupsList();
+      renderGroupTabs();
       showToast("✅ 已更新組別排序");
     };
 
     window.deleteCustomGroup = (groupId) => {
-      const updatedGroups = customGroups.filter(g => g.id !== groupId);
+      customGroups = customGroups.filter(g => g.id !== groupId);
       if (activeGroupFilter === groupId) {
-        activeGroupFilter = 'auto';
         persistActiveGroupChoice('auto');
         detectAutoBusStop(false);
       }
       if (lastOpenedNamedGroupId === groupId) {
         lastOpenedNamedGroupId = '';
-        localStorage.removeItem(STORAGE_KEYS.LAST_NAMED_GROUP);
       }
-      saveSettingsLocally(savedRoutes, updatedGroups);
+      saveSettingsToLocal();
       renderExistingGroupsList();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
       showToast("🗑️ 已刪除組別");
     };
 
@@ -2872,7 +3046,7 @@
     }
 
     // ==========================================
-    // 9. GPS 即時定位搜站、直接記賬 & 加入組別儲存路線
+    // 8. GPS 即時定位搜站、直接記賬 & 加入組別儲存路線
     // ==========================================
     function getDistanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000;
@@ -2884,7 +3058,7 @@
     }
 
     async function getAllKmbStopsCached() {
-      const cached = JSON.parse(localStorage.getItem(STOPS_CACHE_KEY) || 'null');
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEYS.STOPS_CACHE) || 'null');
       if (cached && (Date.now() - cached.ts < 7 * 86400 * 1000) && Array.isArray(cached.data)) {
         return cached.data;
       }
@@ -2892,7 +3066,7 @@
       const json = await res.json();
       const stops = json.data || [];
       try {
-        localStorage.setItem(STOPS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stops }));
+        localStorage.setItem(STORAGE_KEYS.STOPS_CACHE, JSON.stringify({ ts: Date.now(), data: stops }));
       } catch { /* 略過 */ }
       return stops;
     }
@@ -2959,7 +3133,6 @@
         try {
           const { latitude, longitude } = pos.coords;
           lastUserCoords = { lat: latitude, lng: longitude };
-          writeJsonStorage(STORAGE_KEYS.LAST_GPS, lastUserCoords);
 
           const allStops = await getAllKmbStopsCached();
           const nearbyStops = allStops
@@ -3034,7 +3207,7 @@
           box.innerHTML = `<p class="text-red-400">定位彙整失敗：${e.message}</p>`;
         }
       }, (err) => {
-        box.innerHTML = `<p class="text-red-400">定位失敗 (${err.message})，請確認已允許瀏覽器存取位置。</p>`;
+        box.innerHTML = `<p class="text-red-400">定位失敗 (${err.message})，請確認已允許 Safari 存取位置。</p>`;
       }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
     };
 
@@ -3256,7 +3429,7 @@
         sourceBadge.innerText = `✅ 已自動填入官方${official.type}`;
         showToast(`✅ 已選取 ${route}（官方正價 $${official.fare.toFixed(1)}）`);
       } else {
-        const past = [...savedRoutes, ...localTrips].find(x => x.route === route && x.fare);
+        const past = [...savedRoutes, ...trips].find(x => x.route === route && x.fare);
         if (past) {
           fareInput.value = past.fare;
           sourceBadge.className = "text-[10px] text-amber-400";
@@ -3347,12 +3520,11 @@
         dir
       };
 
-      const updatedRoutes = [...savedRoutes, newRouteObj];
-      let updatedGroups = customGroups;
+      savedRoutes = [...savedRoutes, newRouteObj];
       let joinedGroupName = '';
 
       if (targetGroupId) {
-        updatedGroups = customGroups.map(g => {
+        customGroups = customGroups.map(g => {
           if (g.id === targetGroupId) {
             joinedGroupName = g.name;
             const existingKeys = Array.isArray(g.routeKeys) ? g.routeKeys : [];
@@ -3362,8 +3534,13 @@
         });
       }
 
-      saveSettingsLocally(updatedRoutes, updatedGroups);
+      saveSettingsToLocal();
       resetStep3Form();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      refreshAllEtas();
+      recalculateAndRenderAll();
 
       showToast(joinedGroupName
         ? `💾 已儲存路線並加入「${joinedGroupName}」`
@@ -3380,7 +3557,10 @@
       } else {
         return;
       }
-      saveSettingsLocally(updated, customGroups);
+      savedRoutes = updated;
+      saveSettingsToLocal();
+      renderManageList();
+      renderUnifiedRouteCards();
     };
 
     function renderManageList() {
@@ -3427,12 +3607,16 @@
     window.removeRoute = (idx) => {
       const target = savedRoutes[idx];
       const targetKey = target ? getRouteKey(target) : '';
-      const updatedRoutes = savedRoutes.filter((_, i) => i !== idx);
-      const updatedGroups = customGroups.map(g => ({
+      savedRoutes = savedRoutes.filter((_, i) => i !== idx);
+      customGroups = customGroups.map(g => ({
         ...g,
         routeKeys: (g.routeKeys || []).filter(k => k !== targetKey)
       }));
-      saveSettingsLocally(updatedRoutes, updatedGroups);
+      saveSettingsToLocal();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      recalculateAndRenderAll();
       showToast("🗑️ 已移除路線");
     };
 
@@ -3448,12 +3632,13 @@
     window.closeSettings = () => document.getElementById('settings-modal').classList.add('hidden');
 
     // ==========================================
-    // 10. 單機啟動初始化（若帶 ?octopus=1 則即時執行巴士 $0 或額外交通開支自動記帳）
+    // 初始化執行（若帶 ?octopus=1 則即時執行巴士 $0 或額外交通開支自動記帳）
     // ==========================================
     updateCycleHeaderLabels();
+    updateShortcutDownloadUI();
+    initOfficialFares();
     populateStep3GroupSelect();
     renderManageList();
-    initOfficialFares();
     renderGroupTabs();
     renderUnifiedRouteCards();
     recalculateAndRenderAll();
