@@ -82,17 +82,20 @@
   <!-- 主內容區 -->
   <main class="px-4 pt-4 max-w-md mx-auto space-y-4">
 
-    <!-- 1. 月票回本進度卡片 (今期累計 + 30日週期 + 1/2張月票成本 + 車程紀錄 + 額外交通開支) -->
+    <!-- 1. 月票回本進度卡片 (今期累計 + 30/60日週期 + 倒數顯示 + 1/2張月票成本 + 車程紀錄 + 額外交通開支) -->
     <section class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700">
       <div class="flex justify-between items-start mb-2 gap-2">
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-xs text-gray-400">今期累計正價車資</span>
+          <div class="text-xs text-gray-400">今期累計正價車資</div>
+          <div class="flex items-center gap-1.5 flex-wrap mt-1">
             <button onclick="openPassDateModal()" class="text-[11px] bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-0.5 rounded-md font-bold active:scale-95">
-              📅 <span id="cycle-range-badge">--/--~--/--</span> ✎
+              📅 <span id="cycle-range-badge">--/--~--/--</span> (<span id="cycle-days-badge">30</span>日) ✎
             </button>
+            <span id="cycle-countdown-badge" class="text-[11px] bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md font-bold">
+              ⏳ 剩 -- 日
+            </span>
           </div>
-          <div class="text-3xl font-extrabold text-white mt-1">$<span id="total-fare">0.0</span></div>
+          <div class="text-3xl font-extrabold text-white mt-1.5">$<span id="total-fare">0.0</span></div>
         </div>
         <div class="text-right flex-shrink-0">
           <span id="status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-400">
@@ -138,23 +141,23 @@
         </button>
       </div>
 
-      <!-- 收納於同一卡片內的「今期車程紀錄」 -->
+      <!-- 收納於同一卡片內的「今期車程紀錄」（預設縮細） -->
       <div class="mt-3 pt-3 border-t border-gray-700/80">
         <button onclick="toggleHistoryDrawer()" class="w-full flex justify-between items-center text-left py-0.5">
           <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
             📋 今期車程紀錄
             <span id="history-count-pill" class="text-[11px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full">0 程</span>
           </span>
-          <span id="history-toggle-icon" class="text-xs text-sky-400 font-bold">收起 ▲</span>
+          <span id="history-toggle-icon" class="text-xs text-sky-400 font-bold">展開明細 ▼</span>
         </button>
-        <div id="history-drawer-body" class="mt-2">
+        <div id="history-drawer-body" class="hidden mt-2">
           <div id="history-list" class="divide-y divide-gray-700/80 max-h-64 overflow-y-auto text-sm">
             <p class="text-xs text-gray-400 text-center py-3">今期暫無搭車紀錄</p>
           </div>
         </div>
       </div>
 
-      <!-- 收納於今期車程紀錄下方的「額外交通開支」 -->
+      <!-- 收納於今期車程紀錄下方的「額外交通開支」（預設縮細） -->
       <div class="mt-3 pt-3 border-t border-gray-700/80">
         <button onclick="toggleExtraExpenseDrawer()" class="w-full flex justify-between items-center text-left py-0.5 gap-2">
           <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 flex-wrap">
@@ -164,9 +167,9 @@
               總計 $<span id="extra-expense-total">0.0</span>
             </span>
           </span>
-          <span id="extra-expense-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">收起 ▲</span>
+          <span id="extra-expense-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開明細 ▼</span>
         </button>
-        <div id="extra-expense-drawer-body" class="mt-2 space-y-2">
+        <div id="extra-expense-drawer-body" class="hidden mt-2 space-y-2">
           <div class="flex justify-between items-center bg-gray-900/80 px-2.5 py-1.5 rounded-lg border border-gray-700/70 gap-2">
             <span class="text-[11px] text-gray-400 truncate">拍八達通非 $0 自動入帳 · 支援手動編輯</span>
             <button onclick="openExtraExpenseModal()" class="text-[11px] bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1 rounded-md font-bold active:scale-95 flex-shrink-0">
@@ -180,16 +183,16 @@
       </div>
     </section>
 
-    <!-- 2. 智能建議路線 (可縮小展開 · 僅記錄非儲存路線並按乘搭次數排序) -->
+    <!-- 2. 智能建議路線 (預設縮細 · 僅記錄非儲存路線並按乘搭次數排序) -->
     <section id="suggested-section" class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700 hidden">
       <button onclick="toggleSuggestedDrawer()" class="w-full flex justify-between items-center text-left">
         <div class="flex items-center gap-1.5 min-w-0">
           <h2 class="text-sm font-bold text-amber-300 truncate">⚡ 常用建議路線</h2>
           <span id="suggested-count-pill" class="text-[11px] bg-gray-700 text-amber-200 px-2 py-0.5 rounded-full flex-shrink-0">0 條</span>
         </div>
-        <span id="suggested-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0 ml-2">收起 ▲</span>
+        <span id="suggested-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0 ml-2">展開 ▼</span>
       </button>
-      <div id="suggested-drawer-body" class="mt-2.5">
+      <div id="suggested-drawer-body" class="hidden mt-2.5">
         <div class="text-[11px] text-gray-400 mb-2">非儲存路線 · 按乘搭次數排序 · 點擊一鍵記帳</div>
         <div id="suggested-list" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
       </div>
@@ -276,7 +279,7 @@
           <div id="route-stops-list" class="max-h-44 overflow-y-auto space-y-1.5 text-xs"></div>
         </div>
 
-        <!-- 備用：手動輸入路線號碼搜尋 -->
+        <!-- 備用：手動輸入路線號碼搜尋 (預設縮細) -->
         <details class="bg-gray-900/60 p-2.5 rounded-xl border border-gray-700/70 text-xs">
           <summary class="cursor-pointer text-gray-300 font-bold">🔍 或手動輸入路線號碼搜尋 (含到達時間)</summary>
           <div class="mt-2 space-y-2">
@@ -292,55 +295,69 @@
           </div>
         </details>
 
-        <!-- 步驟 3：確認官方正價 -> 直接記賬 OR 加入組別並儲存路線 -->
-        <div class="space-y-2 bg-gray-900 p-3 rounded-xl border border-emerald-700/60">
-          <div class="flex justify-between items-center">
-            <p class="text-xs font-bold text-emerald-400">步驟 3：確認官方正價 · 記賬或儲存路線</p>
-            <span id="fare-source-badge" class="text-[10px] text-gray-400"></span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="new-route" type="text" placeholder="路線 (如 63X)" oninput="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm uppercase">
-            <input id="new-fare" type="number" step="0.1" placeholder="官方正價 (自動填入)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="new-stop-name" type="text" placeholder="上車站名 (選填)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
-            <input id="new-dest-name" type="text" placeholder="總站方向 (如 佐敦)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <input id="new-stop-id" type="text" placeholder="16位 Stop ID" class="col-span-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
-            <select id="new-dir" onchange="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-xs">
-              <option value="O">去程 (O)</option>
-              <option value="I">回程 (I)</option>
-            </select>
-          </div>
+        <!-- 步驟 3：確認官方正價 -> 直接記賬 OR 加入組別並儲存路線 (預設縮細) -->
+        <div class="bg-gray-900 p-3 rounded-xl border border-emerald-700/60">
+          <button type="button" onclick="toggleStep3Drawer()" class="w-full flex justify-between items-center text-left gap-2">
+            <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold text-emerald-400">步驟 3：確認官方正價 · 記賬或儲存路線</span>
+              <span id="fare-source-badge" class="text-[10px] text-gray-400"></span>
+            </div>
+            <span id="step3-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開 ▼</span>
+          </button>
 
-          <!-- 直接加入組別選項 -->
-          <div>
-            <select id="new-route-group" class="w-full bg-gray-800 border border-indigo-500/40 rounded-lg px-3 py-2 text-xs text-indigo-300 font-medium">
-              <option value="">📁 儲存時加入組別（選填：不加入組別）</option>
-            </select>
-          </div>
+          <div id="step3-drawer-body" class="hidden mt-2.5 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-route" type="text" placeholder="路線 (如 63X)" oninput="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm uppercase">
+              <input id="new-fare" type="number" step="0.1" placeholder="官方正價 (自動填入)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-stop-name" type="text" placeholder="上車站名 (選填)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+              <input id="new-dest-name" type="text" placeholder="總站方向 (如 佐敦)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="new-stop-id" type="text" placeholder="16位 Stop ID" class="col-span-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
+              <select id="new-dir" onchange="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-xs">
+                <option value="O">去程 (O)</option>
+                <option value="I">回程 (I)</option>
+              </select>
+            </div>
 
-          <input id="new-stop-seq" type="hidden" value="">
+            <!-- 直接加入組別選項 -->
+            <div>
+              <select id="new-route-group" class="w-full bg-gray-800 border border-indigo-500/40 rounded-lg px-3 py-2 text-xs text-indigo-300 font-medium">
+                <option value="">📁 儲存時加入組別（選填：不加入組別）</option>
+              </select>
+            </div>
 
-          <!-- 雙功能操作列：直接記賬（免儲存路線）＆ 儲存路線 -->
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button onclick="logTripDirectlyFromStep3()" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
-              💳 立即記賬 (免存路線)
-            </button>
-            <button onclick="addCustomRoute()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
-              💾 儲存路線 (同步手錶)
-            </button>
+            <input id="new-stop-seq" type="hidden" value="">
+
+            <!-- 雙功能操作列：直接記賬（免儲存路線）＆ 儲存路線 -->
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button onclick="logTripDirectlyFromStep3()" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
+                💳 立即記賬 (免存路線)
+              </button>
+              <button onclick="addCustomRoute()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
+                💾 儲存路線 (同步手錶)
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- 已儲存常用路線（含路線所屬組別顯示） -->
-        <div>
-          <div class="flex justify-between items-center mb-2">
-            <p class="text-xs font-bold text-gray-300">已儲存常用路線 (顯示所屬組別 · 可排序)</p>
-            <button onclick="closeSettings(); openGroupManager();" class="text-[11px] text-indigo-400 font-bold underline">管理路線組別 ➔</button>
+        <!-- 已儲存常用路線（含路線所屬組別顯示 · 預設縮細） -->
+        <div class="bg-gray-900 p-3 rounded-xl border border-gray-700">
+          <button type="button" onclick="toggleSavedRoutesDrawer()" class="w-full flex justify-between items-center text-left gap-2">
+            <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold text-gray-300">已儲存常用路線 (顯示所屬組別 · 可排序)</span>
+              <span id="saved-routes-count-pill" class="text-[11px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full flex-shrink-0">0 條</span>
+            </div>
+            <span id="saved-routes-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開 ▼</span>
+          </button>
+          <div id="saved-routes-drawer-body" class="hidden mt-2.5 space-y-2">
+            <div class="flex justify-end">
+              <button onclick="closeSettings(); openGroupManager();" class="text-[11px] text-indigo-400 font-bold underline">管理路線組別 ➔</button>
+            </div>
+            <div id="manage-routes-list" class="space-y-1.5 text-xs pb-1"></div>
           </div>
-          <div id="manage-routes-list" class="space-y-1.5 text-xs pb-2"></div>
         </div>
 
       </div>
@@ -395,7 +412,7 @@
     </div>
   </div>
 
-  <!-- 彈出卡片 3：自訂月票購買日 Modal (由購買日起計30日，含購買日 + 一鍵開啟九巴1933) -->
+  <!-- 彈出卡片 3：自訂月票購買日 Modal (1張30日 / 2張60日 + 一鍵開啟九巴1933) -->
   <div id="pass-date-modal" onclick="if(event.target===this) closePassDateModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
@@ -403,10 +420,10 @@
         <button onclick="closePassDateModal()" class="text-gray-400 text-2xl font-bold leading-none">&times;</button>
       </div>
       <div class="space-y-2.5">
-        <p class="text-xs text-gray-300">由購買日開始計算連續 30 日（包括購買日當日）：</p>
+        <p class="text-xs text-gray-300">由購買日開始計算連續 <span id="pass-modal-days-desc">30</span> 日（包括購買日當日）：</p>
         <input id="pass-purchase-date-input" type="date" oninput="previewPassCycleRange()" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2.5 text-sm text-white">
         <div class="bg-gray-900/90 border border-sky-500/30 rounded-xl p-2.5 text-xs flex justify-between items-center">
-          <span class="text-gray-400">計算週期 (30日)：</span>
+          <span class="text-gray-400">計算週期 (<span id="pass-modal-days-label">30</span>日)：</span>
           <span id="pass-cycle-preview" class="text-sky-300 font-extrabold">--/--~--/--</span>
         </div>
       </div>
@@ -538,7 +555,6 @@
     const STOP_FARES_CACHE_KEY = 'kmb_stop_fares_only_v4';
     const LAST_ACTIVE_GROUP_KEY = 'kmb_last_active_group_v1';
     const LAST_OPENED_NAMED_GROUP_KEY = 'kmb_last_opened_named_group_v1';
-    const SUGGESTED_EXPANDED_KEY = 'kmb_suggested_expanded_v1';
 
     let savedRoutes = [];
     let customGroups = [];
@@ -563,9 +579,13 @@
     let destCache = {};
     let isMainSortMode = false;
     let restoreAutoFilterAfterSort = false;
-    let isHistoryExpanded = true;
-    let isExtraExpenseExpanded = true;
-    let isSuggestedExpanded = localStorage.getItem(SUGGESTED_EXPANDED_KEY) !== 'false';
+
+    // 所有展開狀態預設為縮細 (false)
+    let isHistoryExpanded = false;
+    let isExtraExpenseExpanded = false;
+    let isSuggestedExpanded = false;
+    let isStep3Expanded = false;
+    let isSavedRoutesExpanded = false;
 
     // 定位與選線暫存狀態
     let lastUserCoords = null;
@@ -597,7 +617,6 @@
     const rawOctopusAmount = urlParams.get('amount');
     const rawOctopusMerchant = (urlParams.get('merchant') || urlParams.get('category') || '').trim();
     let octopusHandled = false;
-    // { type: 'trip' | 'extra', id, source, title?, amount?, timestamp?, note? }
     let lastOctopusRecord = null;
 
     if (isOctopusTrigger) {
@@ -647,8 +666,12 @@
     }
 
     // ==========================================
-    // 月票 30 日週期計算 ＆ 延長月票每日提醒 + 一鍵開啟九巴1933
+    // 月票 30/60 日週期計算 ＆ 倒數日數 ＆ 延長月票每日提醒 + 一鍵開啟九巴1933
     // ==========================================
+    function getCycleDaysCount(qty = passQuantity) {
+      return qty === 2 ? 60 : 30;
+    }
+
     function parseYMDToUTC(ymd) {
       const [y, m, d] = String(ymd || '').split('-').map(Number);
       if (!y || !m || !d) return null;
@@ -668,28 +691,32 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
-    function computePassCycleInfo(purchaseYMD = passPurchaseDate) {
+    function computePassCycleInfo(purchaseYMD = passPurchaseDate, qty = passQuantity) {
       const hk = getHKTimeInfo();
+      const cycleDays = getCycleDaysCount(qty);
       const baseYMD = purchaseYMD || `${hk.year}-${hk.month}-01`;
       let startUTC = parseYMDToUTC(baseYMD) || parseYMDToUTC(`${hk.year}-${hk.month}-01`);
       const todayUTC = parseYMDToUTC(hk.dateStr);
 
       const diffDays = Math.floor((todayUTC.getTime() - startUTC.getTime()) / 86400000);
-      if (diffDays >= 30) {
-        const cycleOffset = Math.floor(diffDays / 30);
-        startUTC = new Date(startUTC.getTime() + cycleOffset * 30 * 86400000);
+      if (diffDays >= cycleDays) {
+        const cycleOffset = Math.floor(diffDays / cycleDays);
+        startUTC = new Date(startUTC.getTime() + cycleOffset * cycleDays * 86400000);
       }
 
-      const endUTC = new Date(startUTC.getTime() + 29 * 86400000);
+      const endUTC = new Date(startUTC.getTime() + (cycleDays - 1) * 86400000);
       const startYMD = formatUTCYMD(startUTC);
       const endYMD = formatUTCYMD(endUTC);
       const rangeText = `${formatUTCDDMM(startUTC)}~${formatUTCDDMM(endUTC)}`;
 
       const startMs = new Date(`${startYMD}T00:00:00+08:00`).getTime();
       const endMs = new Date(`${endYMD}T23:59:59.999+08:00`).getTime();
-      const startMonth = startYMD.slice(0, 7);
-      const endMonth = endYMD.slice(0, 7);
-      const months = startMonth === endMonth ? [startMonth] : [startMonth, endMonth];
+
+      const monthsSet = new Set();
+      for (let d = new Date(startUTC.getTime()); d.getTime() <= endUTC.getTime(); d = new Date(d.getTime() + 86400000)) {
+        monthsSet.add(formatUTCYMD(d).slice(0, 7));
+      }
+      const months = Array.from(monthsSet);
 
       const daysToCycleEnd = Math.floor((endUTC.getTime() - todayUTC.getTime()) / 86400000);
 
@@ -701,6 +728,7 @@
       const daysToMonthEnd = lastDayOfMonth - dayNum;
 
       return {
+        cycleDays,
         baseYMD,
         startYMD,
         endYMD,
@@ -718,8 +746,26 @@
 
     function updateCycleHeaderLabels() {
       const cycle = computePassCycleInfo();
-      document.getElementById('current-month-label').innerText = `月票週期：${cycle.rangeText} (30日)`;
+      const countdownText = cycle.daysToCycleEnd > 0
+        ? `剩 ${cycle.daysToCycleEnd} 日`
+        : (cycle.daysToCycleEnd === 0 ? '今日到期' : `尚餘 ${Math.abs(cycle.daysToCycleEnd)} 日開始`);
+
+      document.getElementById('current-month-label').innerText = `月票週期：${cycle.rangeText} (${cycle.cycleDays}日 · ${countdownText})`;
       document.getElementById('cycle-range-badge').innerText = cycle.rangeText;
+      document.getElementById('cycle-days-badge').innerText = String(cycle.cycleDays);
+
+      const countdownEl = document.getElementById('cycle-countdown-badge');
+      if (countdownEl) {
+        countdownEl.innerText = `⏳ ${countdownText}`;
+        if (cycle.daysToCycleEnd >= 0 && cycle.daysToCycleEnd <= 2) {
+          countdownEl.className = "text-[11px] bg-red-500/25 text-red-300 border border-red-500/50 px-2 py-0.5 rounded-md font-bold";
+        } else if (cycle.daysToCycleEnd > 2 && cycle.daysToCycleEnd <= 7) {
+          countdownEl.className = "text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md font-bold";
+        } else {
+          countdownEl.className = "text-[11px] bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md font-bold";
+        }
+      }
+
       checkAndRenderRenewalReminder(cycle);
       return cycle;
     }
@@ -745,9 +791,9 @@
       const messages = [];
       if (isCycleNearEnd) {
         if (cycle.daysToCycleEnd === 0) {
-          messages.push(`⚠️ 今期 30 日月票週期今日 (${cycle.endDDMM}) 到期！`);
+          messages.push(`⚠️ 今期 ${cycle.cycleDays} 日月票週期今日 (${cycle.endDDMM}) 到期！`);
         } else {
-          messages.push(`⏳ 距離今期月票週期到期 (${cycle.endDDMM}) 尚餘 ${cycle.daysToCycleEnd} 日`);
+          messages.push(`⏳ 距離今期 ${cycle.cycleDays} 日月票週期到期 (${cycle.endDDMM}) 尚餘 ${cycle.daysToCycleEnd} 日`);
         }
       }
       if (isMonthNearEnd) {
@@ -771,7 +817,6 @@
 
     window.openKmbApp1933 = () => {
       const start = Date.now();
-      // 嘗試直接喚醒九巴 App1933
       window.location.href = 'app1933://';
       setTimeout(() => {
         if (document.visibilityState === 'visible' && Date.now() - start < 2200) {
@@ -784,8 +829,10 @@
       const validQty = qty === 2 ? 2 : 1;
       passQuantity = validQty;
       localStorage.setItem(PASS_QUANTITY_KEY, String(validQty));
+      ensureTripsSubscription(true);
       recalculateAndRenderAll();
-      showToast(`🎫 已切換為 ${validQty} 張月票（成本 $${PASS_PRICING[validQty].cost}）`);
+      const days = getCycleDaysCount(validQty);
+      showToast(`🎫 已切換為 ${validQty} 張月票（${days}日週期 · 成本 $${PASS_PRICING[validQty].cost}）`);
       try {
         await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, validQty);
       } catch { /* 背景同步 */ }
@@ -806,6 +853,10 @@
 
     window.openPassDateModal = () => {
       const cycle = computePassCycleInfo();
+      const daysDescEl = document.getElementById('pass-modal-days-desc');
+      const daysLabelEl = document.getElementById('pass-modal-days-label');
+      if (daysDescEl) daysDescEl.innerText = String(cycle.cycleDays);
+      if (daysLabelEl) daysLabelEl.innerText = String(cycle.cycleDays);
       document.getElementById('pass-purchase-date-input').value = cycle.baseYMD;
       previewPassCycleRange();
       document.getElementById('pass-date-modal').classList.remove('hidden');
@@ -820,7 +871,8 @@
       if (!val) return;
       const startUTC = parseYMDToUTC(val);
       if (!startUTC) return;
-      const endUTC = new Date(startUTC.getTime() + 29 * 86400000);
+      const cycleDays = getCycleDaysCount();
+      const endUTC = new Date(startUTC.getTime() + (cycleDays - 1) * 86400000);
       document.getElementById('pass-cycle-preview').innerText = `${formatUTCDDMM(startUTC)}~${formatUTCDDMM(endUTC)}`;
     };
 
@@ -839,7 +891,7 @@
       ensureTripsSubscription(true);
       recalculateAndRenderAll();
       closePassDateModal();
-      showToast(`📅 已更新月票週期：${cycle.rangeText}`);
+      showToast(`📅 已更新月票週期：${cycle.rangeText} (${cycle.cycleDays}日)`);
       try {
         await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, passQuantity);
       } catch { /* 雲端背景同步 */ }
@@ -914,8 +966,43 @@
 
     window.toggleSuggestedDrawer = () => {
       isSuggestedExpanded = !isSuggestedExpanded;
-      localStorage.setItem(SUGGESTED_EXPANDED_KEY, isSuggestedExpanded ? 'true' : 'false');
       applySuggestedDrawerUI();
+    };
+
+    function setStep3DrawerExpanded(expanded) {
+      isStep3Expanded = Boolean(expanded);
+      const body = document.getElementById('step3-drawer-body');
+      const icon = document.getElementById('step3-toggle-icon');
+      if (!body || !icon) return;
+      if (isStep3Expanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開 ▼';
+      }
+    }
+
+    window.toggleStep3Drawer = () => {
+      setStep3DrawerExpanded(!isStep3Expanded);
+    };
+
+    function setSavedRoutesDrawerExpanded(expanded) {
+      isSavedRoutesExpanded = Boolean(expanded);
+      const body = document.getElementById('saved-routes-drawer-body');
+      const icon = document.getElementById('saved-routes-toggle-icon');
+      if (!body || !icon) return;
+      if (isSavedRoutesExpanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開 ▼';
+      }
+    }
+
+    window.toggleSavedRoutesDrawer = () => {
+      setSavedRoutesDrawerExpanded(!isSavedRoutesExpanded);
     };
 
     document.addEventListener('keydown', (e) => {
@@ -1172,6 +1259,7 @@
       if ((data.passQuantity === 1 || data.passQuantity === 2) && data.passQuantity !== passQuantity) {
         passQuantity = data.passQuantity;
         localStorage.setItem(PASS_QUANTITY_KEY, String(passQuantity));
+        ensureTripsSubscription(true);
       }
 
       if (!hasLocalGroupPref && data.lastActiveGroup) {
@@ -1218,7 +1306,7 @@
     }
 
     // ==========================================
-    // 2. 動態監聽今期 30 日週期雲端車程紀錄 ＆ 額外交通開支
+    // 2. 動態監聽今期 30/60 日週期雲端車程紀錄 ＆ 額外交通開支
     // ==========================================
     function ensureTripsSubscription(forceRestart = false) {
       const cycle = computePassCycleInfo();
@@ -2095,7 +2183,7 @@
     };
 
     // ==========================================
-    // 7. 智能建議路線（可縮小展開 · 僅記錄非儲存路線並按乘搭次數排序）
+    // 7. 智能建議路線（預設縮細 · 僅記錄非儲存路線並按乘搭次數排序）
     // ==========================================
     function renderSuggestedRoutes(allTrips = null) {
       const section = document.getElementById('suggested-section');
@@ -3193,7 +3281,6 @@
       currentSelectedNearbyKey = key;
       isFullStopsExpanded = false;
       renderStep2Stops();
-      // 同步背景向九巴官方取得此路線的分段正價
       const updated = await ensureRouteStopFaresLoaded(group.route, group.dir);
       if (updated && currentSelectedNearbyKey === key) {
         renderStep2Stops();
@@ -3381,6 +3468,7 @@
     };
 
     window.selectStopAndAutoFill = async (stopId, name, route, dir, seq = '', dest = '') => {
+      setStep3DrawerExpanded(true);
       document.getElementById('new-route').value = route;
       document.getElementById('new-stop-name').value = simplifyStopName(name);
       document.getElementById('new-dest-name').value = dest;
@@ -3421,6 +3509,7 @@
 
     window.openSettingsWithStopPrefill = (stopId, name, route, dir, seq = '', dest = '') => {
       populateStep3GroupSelect();
+      setSavedRoutesDrawerExpanded(false);
       document.getElementById('settings-modal').classList.remove('hidden');
       initOfficialFares();
       selectStopAndAutoFill(stopId, name, route, dir, seq, dest);
@@ -3533,6 +3622,9 @@
 
     function renderManageList() {
       const manageList = document.getElementById('manage-routes-list');
+      const countPill = document.getElementById('saved-routes-count-pill');
+      if (countPill) countPill.innerText = `${savedRoutes.length} 條`;
+
       if (savedRoutes.length === 0) {
         manageList.innerHTML = `<p class="text-gray-500">暫無已儲存路線</p>`;
         return;
@@ -3548,7 +3640,7 @@
           : `<div class="text-[10px] text-gray-500 pl-4 mt-0.5">📁 未加入組別</div>`;
 
         return `
-          <div class="flex justify-between items-center bg-gray-900 p-2 rounded-lg border border-gray-800 gap-2">
+          <div class="flex justify-between items-center bg-gray-800/80 p-2 rounded-lg border border-gray-700/80 gap-2">
             <div class="min-w-0">
               <div class="truncate">
                 <b class="text-gray-400 mr-1">${idx + 1}.</b>
@@ -3559,9 +3651,9 @@
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
               <button onclick="moveSavedRouteGlobal(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''}
-                class="bg-gray-800 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▲</button>
+                class="bg-gray-700 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▲</button>
               <button onclick="moveSavedRouteGlobal(${idx}, 'down')" ${idx === savedRoutes.length - 1 ? 'disabled' : ''}
-                class="bg-gray-800 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▼</button>
+                class="bg-gray-700 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▼</button>
               <button onclick="removeRoute(${idx})" class="text-red-400 px-2 py-1 font-bold">刪除</button>
             </div>
           </div>
@@ -3584,6 +3676,8 @@
     window.openSettings = () => {
       populateStep3GroupSelect();
       renderManageList();
+      setStep3DrawerExpanded(false);
+      setSavedRoutesDrawerExpanded(false);
       document.getElementById('settings-modal').classList.remove('hidden');
       initOfficialFares();
       findNearbyRoutes();
