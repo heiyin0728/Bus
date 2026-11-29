@@ -1,0 +1,3473 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>九巴月票回本＆極速到站（單機版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #111827; color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .kmb-red { background-color: #E3001B; }
+    input[type="datetime-local"], input[type="date"] { color-scheme: dark; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-20">
+
+  <!-- 跟隨網頁移動的紅色頁頂 -->
+  <header class="kmb-red px-4 pb-3.5 pt-11 shadow-lg flex justify-between items-center">
+    <div>
+      <h1 class="text-xl font-bold tracking-wider flex items-center gap-1.5">
+        <span>🚌 九巴月票管家</span>
+        <span class="text-[10px] bg-black/30 text-red-100 px-1.5 py-0.5 rounded font-semibold">單機版</span>
+      </h1>
+      <p class="text-xs text-red-100" id="current-month-label">載入中...</p>
+    </div>
+    <button onclick="openSettings()" class="bg-black/25 hover:bg-black/35 px-3 py-1.5 rounded-lg text-sm font-bold active:scale-95">
+      ⚙️ 定位搜站 / 管理
+    </button>
+  </header>
+
+  <!-- 延長月票每日提醒橫幅 (週期到期前2日起 / 月尾前2日起每日顯示) -->
+  <div id="renewal-reminder-banner" class="hidden max-w-md mx-auto px-4 pt-3">
+    <div class="bg-gradient-to-r from-red-950 via-rose-900 to-amber-950 border border-amber-400/80 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-amber-300 flex items-center gap-1">
+            <span>🔔 延長九巴月票提醒</span>
+          </div>
+          <div id="renewal-reminder-text" class="text-xs text-white font-medium mt-1 leading-relaxed"></div>
+        </div>
+        <button onclick="dismissRenewalReminderToday()" class="bg-black/40 hover:bg-black/60 text-gray-300 text-[11px] font-bold px-2.5 py-1 rounded-lg flex-shrink-0">
+          今日略過
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openKmbApp1933()"
+          class="w-full kmb-red hover:brightness-110 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <span>📱 開啟九巴 1933 App 立即購買月票</span>
+          <span>➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 八達通自動拍卡確認橫幅 (支援巴士 $0 記帳 ＆ 非 $0 額外交通開支自動入帳) -->
+  <div id="octopus-banner" class="hidden max-w-md mx-auto px-4 pt-3">
+    <div id="octopus-banner-card" class="bg-emerald-900/95 border border-emerald-400 rounded-2xl p-3.5 shadow-xl space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="octopus-banner-title" class="text-xs font-bold text-emerald-300">🐙 八達通拍卡已即時入帳</div>
+          <div id="octopus-banner-detail" class="text-sm font-extrabold text-white truncate mt-0.5">正在處理...</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button id="octopus-edit-extra-btn" onclick="editLastOctopusExtraExpense()" class="hidden bg-sky-600/80 hover:bg-sky-500 text-white text-xs font-bold px-2.5 py-2 rounded-xl">
+            編輯
+          </button>
+          <button onclick="undoOctopusAutoTrip()" class="bg-black/40 hover:bg-black/60 text-amber-300 text-xs font-bold px-3 py-2 rounded-xl">
+            撤銷
+          </button>
+        </div>
+      </div>
+      <!-- 同站備選路線快速切換列 -->
+      <div id="octopus-alt-routes" class="hidden pt-1.5 border-t border-emerald-700/70 flex items-center gap-1.5 flex-wrap"></div>
+    </div>
+  </div>
+
+  <!-- 浮動提示 Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-4 py-2.5 rounded-full text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-[70] whitespace-nowrap">
+    ✅ 已記錄車程
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="px-4 pt-4 max-w-md mx-auto space-y-4">
+
+    <!-- 1. 月票回本進度卡片 (今期累計 + 30/60日週期 + 倒數顯示 + 1/2張月票成本 + 車程紀錄 + 額外交通開支) -->
+    <section class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700">
+      <div class="flex justify-between items-start mb-2 gap-2">
+        <div class="min-w-0">
+          <div class="text-xs text-gray-400">今期累計正價車資</div>
+          <div class="flex items-center gap-1.5 flex-wrap mt-1">
+            <button onclick="openPassDateModal()" class="text-[11px] bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-0.5 rounded-md font-bold active:scale-95">
+              📅 <span id="cycle-range-badge">--/--~--/--</span> (<span id="cycle-days-badge">30</span>日) ✎
+            </button>
+            <span id="cycle-countdown-badge" class="text-[11px] bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md font-bold">
+              ⏳ 剩 -- 日
+            </span>
+          </div>
+          <div class="text-3xl font-extrabold text-white mt-1.5">$<span id="total-fare">0.0</span></div>
+        </div>
+        <div class="text-right flex-shrink-0">
+          <span id="status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-400">
+            計算中
+          </span>
+          <!-- 月票數量 1 或 2 選項 -->
+          <div class="mt-1.5 flex items-center justify-end gap-1">
+            <span class="text-[11px] text-gray-400">月票：</span>
+            <div class="inline-flex bg-gray-900 border border-gray-700 rounded-lg p-0.5">
+              <button id="pass-qty-1-btn" onclick="setPassQuantity(1)" class="px-2 py-0.5 rounded-md text-[11px] font-bold transition bg-red-600 text-white">
+                1張
+              </button>
+              <button id="pass-qty-2-btn" onclick="setPassQuantity(2)" class="px-2 py-0.5 rounded-md text-[11px] font-bold transition text-gray-400 hover:text-white">
+                2張
+              </button>
+            </div>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">月票成本 $<span id="pass-cost-display">834</span></div>
+        </div>
+      </div>
+
+      <div class="w-full bg-gray-700 rounded-full h-3.5 mt-2 overflow-hidden">
+        <div id="progress-bar" class="kmb-red h-3.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+
+      <!-- 原價回本進度列 -->
+      <div class="flex justify-between text-xs text-gray-300 mt-2">
+        <span id="diff-text">仲差 $834.0 回本</span>
+        <span id="trip-count" class="text-gray-400">共 0 程</span>
+      </div>
+
+      <!-- 車費回贈後成本 ($722.67 / $689.33) 回本進度列 -->
+      <div class="flex justify-between text-xs text-sky-300 mt-1 pt-1 border-t border-gray-700/60">
+        <span id="rebate-diff-text">回贈後仲差 $722.67 回本</span>
+        <span class="text-sky-300/90 font-medium">回贈後成本 $<span id="rebate-cost-display">722.67</span></span>
+      </div>
+
+      <!-- 收納於同一卡片內的「今期車程紀錄」（預設縮細） -->
+      <div class="mt-3 pt-3 border-t border-gray-700/80">
+        <button onclick="toggleHistoryDrawer()" class="w-full flex justify-between items-center text-left py-0.5">
+          <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+            📋 今期車程紀錄
+            <span id="history-count-pill" class="text-[11px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full">0 程</span>
+          </span>
+          <span id="history-toggle-icon" class="text-xs text-sky-400 font-bold">展開明細 ▼</span>
+        </button>
+        <div id="history-drawer-body" class="hidden mt-2">
+          <div id="history-list" class="divide-y divide-gray-700/80 max-h-64 overflow-y-auto text-sm">
+            <p class="text-xs text-gray-400 text-center py-3">今期暫無搭車紀錄</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 收納於今期車程紀錄下方的「額外交通開支」（預設縮細） -->
+      <div class="mt-3 pt-3 border-t border-gray-700/80">
+        <button onclick="toggleExtraExpenseDrawer()" class="w-full flex justify-between items-center text-left py-0.5 gap-2">
+          <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 flex-wrap">
+            💳 額外交通開支
+            <span id="extra-expense-count-pill" class="text-[11px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full">0 筆</span>
+            <span class="text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-extrabold">
+              總計 $<span id="extra-expense-total">0.0</span>
+            </span>
+          </span>
+          <span id="extra-expense-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開明細 ▼</span>
+        </button>
+        <div id="extra-expense-drawer-body" class="hidden mt-2 space-y-2">
+          <div class="flex justify-between items-center bg-gray-900/80 px-2.5 py-1.5 rounded-lg border border-gray-700/70 gap-2">
+            <span class="text-[11px] text-gray-400 truncate">拍八達通非 $0 自動入帳 · 支援手動編輯</span>
+            <button onclick="openExtraExpenseModal()" class="text-[11px] bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1 rounded-md font-bold active:scale-95 flex-shrink-0">
+              ➕ 新增開支
+            </button>
+          </div>
+          <div id="extra-expense-list" class="divide-y divide-gray-700/80 max-h-56 overflow-y-auto text-sm">
+            <p class="text-xs text-gray-400 text-center py-3">今期暫無額外交通開支</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 智能建議路線 (預設縮細 · 僅記錄非儲存路線並按乘搭次數排序) -->
+    <section id="suggested-section" class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700 hidden">
+      <button onclick="toggleSuggestedDrawer()" class="w-full flex justify-between items-center text-left">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <h2 class="text-sm font-bold text-amber-300 truncate">⚡ 常用建議路線</h2>
+          <span id="suggested-count-pill" class="text-[11px] bg-gray-700 text-amber-200 px-2 py-0.5 rounded-full flex-shrink-0">0 條</span>
+        </div>
+        <span id="suggested-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0 ml-2">展開 ▼</span>
+      </button>
+      <div id="suggested-drawer-body" class="hidden mt-2.5">
+        <div class="text-[11px] text-gray-400 mb-2">非儲存路線 · 按乘搭次數排序 · 點擊一鍵記帳</div>
+        <div id="suggested-list" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+      </div>
+    </section>
+
+    <!-- 3. 實時到站 ＆ 一鍵打卡入帳 (50m巴士站自動定位 + 無滑動組別列 + 組別/路線排序 + 最後開啟組別) -->
+    <section id="unified-route-section" class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700">
+      <div class="flex justify-between items-center mb-2 gap-2">
+        <h2 class="text-base font-bold truncate">⏱️ 實時到站 ＆ 一鍵打卡</h2>
+        <div id="main-route-controls" class="flex items-center gap-1.5 flex-shrink-0">
+          <button onclick="openGroupManager()" class="text-xs bg-indigo-600/80 hover:bg-indigo-500 px-2.5 py-1 rounded-md text-white font-bold active:scale-95">
+            📁 組別
+          </button>
+          <button onclick="enterMainSortMode()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
+            ⇅ 排序
+          </button>
+          <button onclick="manualRefreshUnifiedView()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
+            🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- 排序模式提示列（僅在排序模式顯示） -->
+      <div id="sort-mode-banner" class="hidden mb-2 bg-amber-500/15 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-300 font-bold">
+        ⇅ 排序模式：點組別旁 ◀ ▶ 調整組別順序；點路線旁 置頂 / ▲ / ▼ 調整路線順序
+      </div>
+
+      <!-- 自動定位 (50m) ＆ 自訂組別選擇列 -->
+      <div id="group-tabs-bar" class="flex flex-wrap items-center gap-1.5 pb-2 mb-1"></div>
+
+      <!-- 狀態與最後開啟組別提示列 -->
+      <div class="flex justify-between items-center mb-2 gap-2">
+        <p id="group-auto-hint" class="text-[11px] text-sky-400 truncate"></p>
+        <button id="recheck-stop-gps-btn" onclick="detectAutoBusStop(true)" class="hidden flex-shrink-0 text-[10px] bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded font-bold active:scale-95">
+          📡 重新定位
+        </button>
+      </div>
+
+      <div id="unified-route-list" class="space-y-2.5">
+        <p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「定位搜站 / 管理」新增</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 彈出卡片 1：GPS 定位搜站 & 路線管理 / 直接記賬 Modal -->
+  <div id="settings-modal" onclick="if(event.target===this) closeSettings()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <div class="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-gray-700 bg-gray-800">
+        <div>
+          <h3 class="text-base font-bold">📍 附近路線搜站 ＆ 記賬 / 管理</h3>
+          <div class="flex items-center gap-2 mt-0.5">
+            <p id="fare-db-status" class="text-[11px] text-gray-400">⏳ 正在同步九巴官方定價表...</p>
+            <button onclick="initOfficialFares(true)" class="text-[10px] text-sky-400 underline">重載定價</button>
+          </div>
+        </div>
+        <button onclick="closeSettings()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8 rounded-full text-xl font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- 步驟 1：即時定位附近九巴站 -->
+        <div class="bg-gray-900 p-3 rounded-xl space-y-2.5 border border-gray-700">
+          <div class="flex justify-between items-center">
+            <p class="text-xs font-bold text-sky-400">步驟 1：附近九巴路線 (1km內 · 點擊查站)</p>
+            <button onclick="findNearbyRoutes()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs px-2.5 py-1 rounded-lg font-bold active:scale-95">
+              📡 重新定位
+            </button>
+          </div>
+          <div id="nearby-routes-list" class="max-h-36 overflow-y-auto space-y-1.5 text-xs">
+            <p class="text-gray-400">正在等待 GPS 定位...</p>
+          </div>
+        </div>
+
+        <!-- 步驟 2：顯示所選路線的各個巴士站距離及到站時間 -->
+        <div id="route-stops-box" class="bg-gray-900 p-3 rounded-xl space-y-2 border border-gray-700 hidden">
+          <div class="flex justify-between items-center gap-2">
+            <p class="text-xs font-bold text-amber-400 truncate">步驟 2：<span id="selected-route-title">路線</span> 各站距離</p>
+            <button id="toggle-full-stops-btn" onclick="toggleFullRouteStops()" class="flex-shrink-0 text-[11px] bg-gray-800 hover:bg-gray-700 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded font-bold">
+              展開全線車站
+            </button>
+          </div>
+          <div id="route-stops-list" class="max-h-44 overflow-y-auto space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- 備用：手動輸入路線號碼搜尋 (預設縮細) -->
+        <details class="bg-gray-900/60 p-2.5 rounded-xl border border-gray-700/70 text-xs">
+          <summary class="cursor-pointer text-gray-300 font-bold">🔍 或手動輸入路線號碼搜尋 (含到達時間)</summary>
+          <div class="mt-2 space-y-2">
+            <div class="flex gap-2">
+              <input id="search-route-input" type="text" placeholder="路線如 63X" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm w-1/2 uppercase">
+              <select id="search-dir-input" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-sm w-1/2">
+                <option value="outbound">去程 (Outbound)</option>
+                <option value="inbound">回程 (Inbound)</option>
+              </select>
+            </div>
+            <button onclick="lookupKmbStopsManual()" class="w-full kmb-red py-1.5 rounded-lg text-xs font-bold active:scale-95">搜尋沿途車站及到站時間</button>
+            <div id="manual-stop-results" class="max-h-40 overflow-y-auto space-y-1.5"></div>
+          </div>
+        </details>
+
+        <!-- 步驟 3：確認官方正價 -> 直接記賬 OR 加入組別並儲存路線 (預設縮細) -->
+        <div class="bg-gray-900 p-3 rounded-xl border border-emerald-700/60">
+          <button type="button" onclick="toggleStep3Drawer()" class="w-full flex justify-between items-center text-left gap-2">
+            <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold text-emerald-400">步驟 3：確認官方正價 · 記賬或儲存路線</span>
+              <span id="fare-source-badge" class="text-[10px] text-gray-400"></span>
+            </div>
+            <span id="step3-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開 ▼</span>
+          </button>
+
+          <div id="step3-drawer-body" class="hidden mt-2.5 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-route" type="text" placeholder="路線 (如 63X)" oninput="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm uppercase">
+              <input id="new-fare" type="number" step="0.1" placeholder="官方正價 (自動填入)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-stop-name" type="text" placeholder="上車站名 (選填)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+              <input id="new-dest-name" type="text" placeholder="總站方向 (如 佐敦)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="new-stop-id" type="text" placeholder="16位 Stop ID" class="col-span-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
+              <select id="new-dir" onchange="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-xs">
+                <option value="O">去程 (O)</option>
+                <option value="I">回程 (I)</option>
+              </select>
+            </div>
+
+            <!-- 直接加入組別選項 -->
+            <div>
+              <select id="new-route-group" class="w-full bg-gray-800 border border-indigo-500/40 rounded-lg px-3 py-2 text-xs text-indigo-300 font-medium">
+                <option value="">📁 儲存時加入組別（選填：不加入組別）</option>
+              </select>
+            </div>
+
+            <input id="new-stop-seq" type="hidden" value="">
+
+            <!-- 雙功能操作列：直接記賬（免儲存路線）＆ 儲存路線 -->
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button onclick="logTripDirectlyFromStep3()" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
+                💳 立即記賬 (免存路線)
+              </button>
+              <button onclick="addCustomRoute()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
+                💾 儲存路線 (本機儲存)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已儲存常用路線（含路線所屬組別顯示 · 預設縮細） -->
+        <div class="bg-gray-900 p-3 rounded-xl border border-gray-700">
+          <button type="button" onclick="toggleSavedRoutesDrawer()" class="w-full flex justify-between items-center text-left gap-2">
+            <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold text-gray-300">已儲存常用路線 (顯示所屬組別 · 可排序)</span>
+              <span id="saved-routes-count-pill" class="text-[11px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full flex-shrink-0">0 條</span>
+            </div>
+            <span id="saved-routes-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開 ▼</span>
+          </button>
+          <div id="saved-routes-drawer-body" class="hidden mt-2.5 space-y-2">
+            <div class="flex justify-end">
+              <button onclick="closeSettings(); openGroupManager();" class="text-[11px] text-indigo-400 font-bold underline">管理路線組別 ➔</button>
+            </div>
+            <div id="manage-routes-list" class="space-y-1.5 text-xs pb-1"></div>
+          </div>
+        </div>
+
+        <!-- 單機資料管理：清空所有本機儲存資料 -->
+        <div class="bg-red-950/30 p-3 rounded-xl border border-red-900/60 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-red-300">單機儲存管理</div>
+            <div class="text-[11px] text-gray-400">清除所有車程、開支、路線與組別資料</div>
+          </div>
+          <button onclick="confirmClearAllLocalData()" class="flex-shrink-0 bg-red-700 hover:bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-lg active:scale-95">
+            🗑️ 清空全部資料
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 2：自訂路線組別管理 ＆ 組別排序 Modal -->
+  <div id="group-modal" onclick="if(event.target===this) closeGroupManager()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[84vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <div class="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-gray-700 bg-gray-800">
+        <div>
+          <h3 class="text-base font-bold">📁 自訂路線組別 ＆ 組別排序</h3>
+          <p class="text-[11px] text-gray-400">可建立常用路線組別並調整顯示順序</p>
+        </div>
+        <button onclick="closeGroupManager()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8 rounded-full text-xl font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        
+        <div class="bg-gray-900 p-3.5 rounded-xl border border-indigo-500/40 space-y-3">
+          <div class="flex justify-between items-center">
+            <p id="group-form-title" class="text-xs font-bold text-indigo-400">➕ 新增自訂組別</p>
+            <button id="group-reset-btn" onclick="resetGroupForm()" class="text-[11px] text-gray-400 underline hidden">取消編輯</button>
+          </div>
+          <input type="hidden" id="edit-group-id" value="">
+
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">1. 自訂組別名稱：</label>
+            <input id="group-name-input" type="text" placeholder="例如：屋企返工、醫院收工、元朗轉車" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1.5">2. 勾選此組別要同時顯示的巴士路線：</label>
+            <div id="group-routes-checklist" class="max-h-40 overflow-y-auto space-y-1.5 bg-gray-800/60 p-2 rounded-lg border border-gray-700/80 text-xs"></div>
+          </div>
+
+          <button onclick="saveCustomGroup()" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-lg text-sm font-bold text-white active:scale-95">
+            💾 儲存組別設定
+          </button>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <p class="text-xs font-bold text-gray-300">已建立的自訂組別 (可上下排序)</p>
+            <span class="text-[10px] text-gray-400">順序同步主頁分頁列</span>
+          </div>
+          <div id="existing-groups-list" class="space-y-2 text-xs"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 3：自訂月票購買日 Modal (1張30日 / 2張60日 + 一鍵開啟九巴1933) -->
+  <div id="pass-date-modal" onclick="if(event.target===this) closePassDateModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
+        <h3 class="text-base font-bold">📅 自訂月票購買日</h3>
+        <button onclick="closePassDateModal()" class="text-gray-400 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="space-y-2.5">
+        <p class="text-xs text-gray-300">由購買日開始計算連續 <span id="pass-modal-days-desc">30</span> 日（包括購買日當日）：</p>
+        <input id="pass-purchase-date-input" type="date" oninput="previewPassCycleRange()" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2.5 text-sm text-white">
+        <div class="bg-gray-900/90 border border-sky-500/30 rounded-xl p-2.5 text-xs flex justify-between items-center">
+          <span class="text-gray-400">計算週期 (<span id="pass-modal-days-label">30</span>日)：</span>
+          <span id="pass-cycle-preview" class="text-sky-300 font-extrabold">--/--~--/--</span>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="setPassDateToday()" class="w-1/2 bg-gray-700 hover:bg-gray-600 py-2 rounded-xl text-xs font-bold text-sky-300">設為今日購買</button>
+        <button onclick="savePassPurchaseDate()" class="w-1/2 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold text-white">儲存週期</button>
+      </div>
+      <div class="pt-2 border-t border-gray-700/80">
+        <button onclick="openKmbApp1933()" class="w-full kmb-red hover:brightness-110 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95">
+          <span>📱 開啟九巴 1933 App 購買 / 延長月票</span>
+          <span>➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 4：編輯車程時間 Modal -->
+  <div id="edit-time-modal" onclick="if(event.target===this) closeEditTimeModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
+        <h3 class="text-base font-bold">🕒 編輯搭車時間</h3>
+        <button onclick="closeEditTimeModal()" class="text-gray-400 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="space-y-2">
+        <p id="edit-trip-summary" class="text-xs text-gray-300"></p>
+        <label class="block text-xs text-gray-400">選擇日期與時間 (香港時間)：</label>
+        <input id="edit-trip-datetime" type="datetime-local" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2.5 text-sm text-white">
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeEditTimeModal()" class="w-1/2 bg-gray-700 py-2 rounded-xl text-sm font-bold">取消</button>
+        <button onclick="saveEditedTripTime()" class="w-1/2 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-sm font-bold">儲存時間</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 5：刪除車程確認 Modal -->
+  <div id="delete-confirm-modal" onclick="if(event.target===this) closeDeleteModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-red-400">🗑️ 確定刪除此項紀錄？</h3>
+      <p id="delete-trip-summary" class="text-xs text-gray-300"></p>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeDeleteModal()" class="w-1/2 bg-gray-700 py-2 rounded-xl text-sm font-bold">取消</button>
+        <button onclick="confirmDeleteTrip()" class="w-1/2 bg-red-600 hover:bg-red-500 py-2 rounded-xl text-sm font-bold text-white">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 6：新增 / 手動編輯額外交通開支 Modal -->
+  <div id="extra-expense-modal" onclick="if(event.target===this) closeExtraExpenseModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-3.5 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
+        <h3 id="extra-expense-modal-title" class="text-base font-bold text-amber-300">💳 新增額外交通開支</h3>
+        <button onclick="closeExtraExpenseModal()" class="text-gray-400 text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <input type="hidden" id="extra-expense-edit-id" value="">
+
+      <!-- 快捷交通分類標籤 -->
+      <div>
+        <label class="block text-[11px] text-gray-400 mb-1.5">快捷點選分類：</label>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="fillExtraExpensePreset('港鐵')" class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2.5 py-1 rounded-lg font-medium">🚇 港鐵</button>
+          <button type="button" onclick="fillExtraExpensePreset('小巴')" class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2.5 py-1 rounded-lg font-medium">🚐 小巴</button>
+          <button type="button" onclick="fillExtraExpensePreset('城巴')" class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2.5 py-1 rounded-lg font-medium">🚌 城巴</button>
+          <button type="button" onclick="fillExtraExpensePreset('渡輪')" class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2.5 py-1 rounded-lg font-medium">⛴️ 渡輪</button>
+          <button type="button" onclick="fillExtraExpensePreset('電車')" class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2.5 py-1 rounded-lg font-medium">🚋 電車</button>
+          <button type="button" onclick="fillExtraExpensePreset('八達通交通')" class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2.5 py-1 rounded-lg font-medium">🐙 八達通</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">交通工具 / 項目名稱：</label>
+          <input id="extra-expense-title-input" type="text" placeholder="例如：港鐵、小巴、城巴 969" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm text-white">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">開支金額 ($)：</label>
+          <input id="extra-expense-amount-input" type="number" step="0.1" inputmode="decimal" placeholder="例如：12.5" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm font-bold text-amber-300">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">日期與時間 (香港時間)：</label>
+          <input id="extra-expense-datetime-input" type="datetime-local" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm text-white">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">備註 (選填)：</label>
+          <input id="extra-expense-note-input" type="text" placeholder="例如：轉乘 / 過海" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-xs text-gray-200">
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeExtraExpenseModal()" class="w-1/2 bg-gray-700 py-2.5 rounded-xl text-sm font-bold">取消</button>
+        <button onclick="saveExtraExpenseModal()" class="w-1/2 bg-amber-600 hover:bg-amber-500 py-2.5 rounded-xl text-sm font-bold text-white">儲存開支</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 單機版主程式 (無 Firebase · 純本機 localStorage 儲存) -->
+  <script>
+    // 月票 1 張 / 2 張成本與回贈後成本設定
+    const PASS_PRICING = {
+      1: { cost: 834, rebateCost: 722.67 },
+      2: { cost: 1668, rebateCost: 689.33 }
+    };
+
+    const AUTO_STOP_RADIUS_METERS = 50;
+
+    // 單機版專用本機儲存鍵值
+    const STORAGE_KEYS = {
+      INIT_FLAG: 'kmb_standalone_clean_init_v1',
+      ROUTES: 'kmb_standalone_routes_v1',
+      GROUPS: 'kmb_standalone_groups_v1',
+      TRIPS: 'kmb_standalone_trips_v1',
+      EXTRA: 'kmb_standalone_extra_v1',
+      PASS_DATE: 'kmb_standalone_pass_date_v1',
+      PASS_QTY: 'kmb_standalone_pass_qty_v1',
+      ACTIVE_GROUP: 'kmb_standalone_active_group_v1',
+      LAST_NAMED_GROUP: 'kmb_standalone_last_named_group_v1',
+      LAST_GPS: 'kmb_standalone_last_gps_v1'
+    };
+
+    // 公共車站與官方定價表快取鍵值（唯讀參考資料）
+    const STOPS_CACHE_KEY = 'kmb_all_stops_cache_v1';
+    const ROUTE_FARES_CACHE_KEY = 'kmb_route_fares_only_v4';
+    const STOP_FARES_CACHE_KEY = 'kmb_stop_fares_only_v4';
+
+    // 首次開啟單機版時，徹底清除舊雲端版遺留的所有儲存資料
+    function purgeLegacyUserDataOnce() {
+      if (localStorage.getItem(STORAGE_KEYS.INIT_FLAG) === '1') return;
+      const legacyKeys = [
+        'kmb_offline_queue_v2',
+        'kmb_extra_offline_queue_v1',
+        'kmb_extra_cache_v1',
+        'kmb_saved_routes_cache_v2',
+        'kmb_trips_cache_v1',
+        'kmb_last_gps_v1',
+        'kmb_pass_purchase_date_v1',
+        'kmb_pass_quantity_v1',
+        'kmb_last_active_group_v1',
+        'kmb_last_opened_named_group_v1'
+      ];
+      legacyKeys.forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(STORAGE_KEYS.INIT_FLAG, '1');
+    }
+    purgeLegacyUserDataOnce();
+
+    function readJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writeJsonStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch { /* 略過儲存空間限制 */ }
+    }
+
+    // 讀取單機本機資料（預設全空）
+    let savedRoutes = readJsonStorage(STORAGE_KEYS.ROUTES, []);
+    let customGroups = readJsonStorage(STORAGE_KEYS.GROUPS, []);
+    let localTrips = readJsonStorage(STORAGE_KEYS.TRIPS, []);
+    let localExtraExpenses = readJsonStorage(STORAGE_KEYS.EXTRA, []);
+    let passPurchaseDate = localStorage.getItem(STORAGE_KEYS.PASS_DATE) || '';
+    let passQuantity = Number(localStorage.getItem(STORAGE_KEYS.PASS_QTY)) === 2 ? 2 : 1;
+    let activeGroupFilter = localStorage.getItem(STORAGE_KEYS.ACTIVE_GROUP) || 'auto';
+    let lastOpenedNamedGroupId = localStorage.getItem(STORAGE_KEYS.LAST_NAMED_GROUP) || '';
+    let lastUserCoords = readJsonStorage(STORAGE_KEYS.LAST_GPS, null);
+
+    let autoMatchedStopInfo = null;
+    let isDetectingAutoStop = false;
+    let backupBeforeSort = null;
+    let routeDistPreview = {};
+    let etaCache = {};
+    let destCache = {};
+    let isMainSortMode = false;
+    let restoreAutoFilterAfterSort = false;
+
+    // 所有展開狀態預設為縮細 (false)
+    let isHistoryExpanded = false;
+    let isExtraExpenseExpanded = false;
+    let isSuggestedExpanded = false;
+    let isStep3Expanded = false;
+    let isSavedRoutesExpanded = false;
+
+    // 定位與選線暫存狀態
+    let nearbyGroupedRoutes = {};
+    let currentSelectedNearbyKey = null;
+    let isFullStopsExpanded = false;
+
+    // 官方車費快取
+    let officialFareDB = { routeFares: {}, stopFares: {} };
+
+    // 八達通自動觸發參數解析
+    const urlParams = new URLSearchParams(window.location.search);
+    const isOctopusTrigger = urlParams.get('octopus') === '1';
+    const rawOctopusAmount = urlParams.get('amount');
+    const rawOctopusMerchant = (urlParams.get('merchant') || urlParams.get('category') || '').trim();
+    let octopusHandled = false;
+    let lastOctopusRecord = null;
+
+    if (isOctopusTrigger) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+
+    // 編輯時間 & 刪除目標
+    let editingTripTarget = null;
+    let deletingTripTarget = null;
+
+    function persistAllLocalState() {
+      writeJsonStorage(STORAGE_KEYS.ROUTES, savedRoutes);
+      writeJsonStorage(STORAGE_KEYS.GROUPS, customGroups);
+      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+      localStorage.setItem(STORAGE_KEYS.PASS_DATE, passPurchaseDate);
+      localStorage.setItem(STORAGE_KEYS.PASS_QTY, String(passQuantity));
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_GROUP, activeGroupFilter);
+      if (lastOpenedNamedGroupId) {
+        localStorage.setItem(STORAGE_KEYS.LAST_NAMED_GROUP, lastOpenedNamedGroupId);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.LAST_NAMED_GROUP);
+      }
+    }
+
+    function persistActiveGroupChoice(filterId) {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_GROUP, filterId);
+      if (filterId && filterId !== 'auto' && filterId !== 'none') {
+        lastOpenedNamedGroupId = filterId;
+        localStorage.setItem(STORAGE_KEYS.LAST_NAMED_GROUP, filterId);
+      }
+    }
+
+    function getHKTimeInfo(dateObj = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Hong_Kong',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      }).formatToParts(dateObj);
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      const hour = parseInt(map.hour, 10) % 24;
+      const minute = parseInt(map.minute, 10);
+      const hh = String(hour).padStart(2, '0');
+      const mm = String(minute).padStart(2, '0');
+      return {
+        year: map.year,
+        month: map.month,
+        day: map.day,
+        hour,
+        minute,
+        dateStr: `${map.year}-${map.month}-${map.day}`,
+        monthStr: `${map.year}-${map.month}`,
+        datetimeLocal: `${map.year}-${map.month}-${map.day}T${hh}:${mm}`
+      };
+    }
+
+    // ==========================================
+    // 月票 30/60 日週期計算 ＆ 倒數日數 ＆ 延長月票每日提醒 + 一鍵開啟九巴1933
+    // ==========================================
+    function getCycleDaysCount(qty = passQuantity) {
+      return qty === 2 ? 60 : 30;
+    }
+
+    function parseYMDToUTC(ymd) {
+      const [y, m, d] = String(ymd || '').split('-').map(Number);
+      if (!y || !m || !d) return null;
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function formatUTCDDMM(utcDate) {
+      const dd = String(utcDate.getUTCDate()).padStart(2, '0');
+      const mm = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+      return `${dd}/${mm}`;
+    }
+
+    function formatUTCYMD(utcDate) {
+      const yyyy = utcDate.getUTCFullYear();
+      const mm = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(utcDate.getUTCDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function computePassCycleInfo(purchaseYMD = passPurchaseDate, qty = passQuantity) {
+      const hk = getHKTimeInfo();
+      const cycleDays = getCycleDaysCount(qty);
+      const baseYMD = purchaseYMD || `${hk.year}-${hk.month}-01`;
+      let startUTC = parseYMDToUTC(baseYMD) || parseYMDToUTC(`${hk.year}-${hk.month}-01`);
+      const todayUTC = parseYMDToUTC(hk.dateStr);
+
+      const diffDays = Math.floor((todayUTC.getTime() - startUTC.getTime()) / 86400000);
+      if (diffDays >= cycleDays) {
+        const cycleOffset = Math.floor(diffDays / cycleDays);
+        startUTC = new Date(startUTC.getTime() + cycleOffset * cycleDays * 86400000);
+      }
+
+      const endUTC = new Date(startUTC.getTime() + (cycleDays - 1) * 86400000);
+      const startYMD = formatUTCYMD(startUTC);
+      const endYMD = formatUTCYMD(endUTC);
+      const rangeText = `${formatUTCDDMM(startUTC)}~${formatUTCDDMM(endUTC)}`;
+
+      const startMs = new Date(`${startYMD}T00:00:00+08:00`).getTime();
+      const endMs = new Date(`${endYMD}T23:59:59.999+08:00`).getTime();
+
+      const daysToCycleEnd = Math.floor((endUTC.getTime() - todayUTC.getTime()) / 86400000);
+
+      const yearNum = parseInt(hk.year, 10);
+      const monthNum = parseInt(hk.month, 10);
+      const dayNum = parseInt(hk.day, 10);
+      const lastDayOfMonth = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
+      const daysToMonthEnd = lastDayOfMonth - dayNum;
+
+      return {
+        cycleDays,
+        baseYMD,
+        startYMD,
+        endYMD,
+        endDDMM: formatUTCDDMM(endUTC),
+        rangeText,
+        startMs,
+        endMs,
+        daysToCycleEnd,
+        daysToMonthEnd,
+        monthEndDDMM: `${String(lastDayOfMonth).padStart(2, '0')}/${hk.month}`,
+        todayDateStr: hk.dateStr
+      };
+    }
+
+    function updateCycleHeaderLabels() {
+      const cycle = computePassCycleInfo();
+      const countdownText = cycle.daysToCycleEnd > 0
+        ? `剩 ${cycle.daysToCycleEnd} 日`
+        : (cycle.daysToCycleEnd === 0 ? '今日到期' : `尚餘 ${Math.abs(cycle.daysToCycleEnd)} 日開始`);
+
+      document.getElementById('current-month-label').innerText = `月票週期：${cycle.rangeText} (${cycle.cycleDays}日 · ${countdownText})`;
+      document.getElementById('cycle-range-badge').innerText = cycle.rangeText;
+      document.getElementById('cycle-days-badge').innerText = String(cycle.cycleDays);
+
+      const countdownEl = document.getElementById('cycle-countdown-badge');
+      if (countdownEl) {
+        countdownEl.innerText = `⏳ ${countdownText}`;
+        if (cycle.daysToCycleEnd >= 0 && cycle.daysToCycleEnd <= 2) {
+          countdownEl.className = "text-[11px] bg-red-500/25 text-red-300 border border-red-500/50 px-2 py-0.5 rounded-md font-bold";
+        } else if (cycle.daysToCycleEnd > 2 && cycle.daysToCycleEnd <= 7) {
+          countdownEl.className = "text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md font-bold";
+        } else {
+          countdownEl.className = "text-[11px] bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md font-bold";
+        }
+      }
+
+      checkAndRenderRenewalReminder(cycle);
+      return cycle;
+    }
+
+    function checkAndRenderRenewalReminder(cycle = computePassCycleInfo()) {
+      const banner = document.getElementById('renewal-reminder-banner');
+      const textEl = document.getElementById('renewal-reminder-text');
+      const dismissKey = `kmb_standalone_renewal_dismissed_${cycle.todayDateStr}`;
+
+      if (localStorage.getItem(dismissKey) === '1') {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const isCycleNearEnd = cycle.daysToCycleEnd >= 0 && cycle.daysToCycleEnd <= 2;
+      const isMonthNearEnd = cycle.daysToMonthEnd >= 0 && cycle.daysToMonthEnd <= 2;
+
+      if (!isCycleNearEnd && !isMonthNearEnd) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const messages = [];
+      if (isCycleNearEnd) {
+        if (cycle.daysToCycleEnd === 0) {
+          messages.push(`⚠️ 今期 ${cycle.cycleDays} 日月票週期今日 (${cycle.endDDMM}) 到期！`);
+        } else {
+          messages.push(`⏳ 距離今期 ${cycle.cycleDays} 日月票週期到期 (${cycle.endDDMM}) 尚餘 ${cycle.daysToCycleEnd} 日`);
+        }
+      }
+      if (isMonthNearEnd) {
+        if (cycle.daysToMonthEnd === 0) {
+          messages.push(`📅 今日為本月月尾 (${cycle.monthEndDDMM})，記得延長下期月票！`);
+        } else {
+          messages.push(`📅 距離本月月尾 (${cycle.monthEndDDMM}) 尚餘 ${cycle.daysToMonthEnd} 日，請準備延長月票`);
+        }
+      }
+
+      textEl.innerHTML = messages.map(m => `<div>${escapeHtml(m)}</div>`).join('');
+      banner.classList.remove('hidden');
+    }
+
+    window.dismissRenewalReminderToday = () => {
+      const hk = getHKTimeInfo();
+      localStorage.setItem(`kmb_standalone_renewal_dismissed_${hk.dateStr}`, '1');
+      document.getElementById('renewal-reminder-banner').classList.add('hidden');
+      showToast("已略過今日提醒，明日會繼續提醒");
+    };
+
+    window.openKmbApp1933 = () => {
+      const start = Date.now();
+      window.location.href = 'app1933://';
+      setTimeout(() => {
+        if (document.visibilityState === 'visible' && Date.now() - start < 2200) {
+          window.open('https://apps.apple.com/hk/app/app1933-kmb-lwb/id1151001933', '_blank', 'noopener');
+        }
+      }, 1200);
+    };
+
+    window.setPassQuantity = (qty) => {
+      const validQty = qty === 2 ? 2 : 1;
+      passQuantity = validQty;
+      localStorage.setItem(STORAGE_KEYS.PASS_QTY, String(validQty));
+      recalculateAndRenderAll();
+      const days = getCycleDaysCount(validQty);
+      showToast(`🎫 已切換為 ${validQty} 張月票（${days}日週期 · 成本 $${PASS_PRICING[validQty].cost}）`);
+    };
+
+    function updatePassQuantityButtonsUI() {
+      const btn1 = document.getElementById('pass-qty-1-btn');
+      const btn2 = document.getElementById('pass-qty-2-btn');
+      if (!btn1 || !btn2) return;
+      if (passQuantity === 2) {
+        btn1.className = "px-2 py-0.5 rounded-md text-[11px] font-bold transition text-gray-400 hover:text-white";
+        btn2.className = "px-2 py-0.5 rounded-md text-[11px] font-bold transition bg-red-600 text-white shadow";
+      } else {
+        btn1.className = "px-2 py-0.5 rounded-md text-[11px] font-bold transition bg-red-600 text-white shadow";
+        btn2.className = "px-2 py-0.5 rounded-md text-[11px] font-bold transition text-gray-400 hover:text-white";
+      }
+    }
+
+    window.openPassDateModal = () => {
+      const cycle = computePassCycleInfo();
+      const daysDescEl = document.getElementById('pass-modal-days-desc');
+      const daysLabelEl = document.getElementById('pass-modal-days-label');
+      if (daysDescEl) daysDescEl.innerText = String(cycle.cycleDays);
+      if (daysLabelEl) daysLabelEl.innerText = String(cycle.cycleDays);
+      document.getElementById('pass-purchase-date-input').value = cycle.baseYMD;
+      previewPassCycleRange();
+      document.getElementById('pass-date-modal').classList.remove('hidden');
+    };
+
+    window.closePassDateModal = () => {
+      document.getElementById('pass-date-modal').classList.add('hidden');
+    };
+
+    window.previewPassCycleRange = () => {
+      const val = document.getElementById('pass-purchase-date-input').value;
+      if (!val) return;
+      const startUTC = parseYMDToUTC(val);
+      if (!startUTC) return;
+      const cycleDays = getCycleDaysCount();
+      const endUTC = new Date(startUTC.getTime() + (cycleDays - 1) * 86400000);
+      document.getElementById('pass-cycle-preview').innerText = `${formatUTCDDMM(startUTC)}~${formatUTCDDMM(endUTC)}`;
+    };
+
+    window.setPassDateToday = () => {
+      const hk = getHKTimeInfo();
+      document.getElementById('pass-purchase-date-input').value = hk.dateStr;
+      previewPassCycleRange();
+    };
+
+    window.savePassPurchaseDate = () => {
+      const val = document.getElementById('pass-purchase-date-input').value;
+      if (!val) return showToast("⚠️ 請選擇購買日期", true);
+      passPurchaseDate = val;
+      localStorage.setItem(STORAGE_KEYS.PASS_DATE, passPurchaseDate);
+      const cycle = updateCycleHeaderLabels();
+      recalculateAndRenderAll();
+      closePassDateModal();
+      showToast(`📅 已更新月票週期：${cycle.rangeText} (${cycle.cycleDays}日)`);
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+    }
+
+    function simplifyStopName(name) {
+      return String(name || '')
+        .replace(/\s*[\(（][A-Z]{1,3}\d{2,4}[\)）]\s*$/i, '')
+        .trim();
+    }
+
+    function getRouteKey(r) {
+      return r.id || `${r.route}_${r.stopId}_${r.dir}`;
+    }
+
+    function showToast(msg, isWarning = false) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 ${isWarning ? 'bg-amber-600' : 'bg-emerald-600'} text-white px-4 py-2.5 rounded-full text-sm font-bold shadow-xl transition-opacity duration-300 z-[70] whitespace-nowrap`;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    window.toggleHistoryDrawer = () => {
+      isHistoryExpanded = !isHistoryExpanded;
+      const body = document.getElementById('history-drawer-body');
+      const icon = document.getElementById('history-toggle-icon');
+      if (isHistoryExpanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開明細 ▼';
+      }
+    };
+
+    window.toggleExtraExpenseDrawer = () => {
+      isExtraExpenseExpanded = !isExtraExpenseExpanded;
+      const body = document.getElementById('extra-expense-drawer-body');
+      const icon = document.getElementById('extra-expense-toggle-icon');
+      if (isExtraExpenseExpanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開明細 ▼';
+      }
+    };
+
+    function applySuggestedDrawerUI() {
+      const body = document.getElementById('suggested-drawer-body');
+      const icon = document.getElementById('suggested-toggle-icon');
+      if (!body || !icon) return;
+      if (isSuggestedExpanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開 ▼';
+      }
+    }
+
+    window.toggleSuggestedDrawer = () => {
+      isSuggestedExpanded = !isSuggestedExpanded;
+      applySuggestedDrawerUI();
+    };
+
+    function setStep3DrawerExpanded(expanded) {
+      isStep3Expanded = Boolean(expanded);
+      const body = document.getElementById('step3-drawer-body');
+      const icon = document.getElementById('step3-toggle-icon');
+      if (!body || !icon) return;
+      if (isStep3Expanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開 ▼';
+      }
+    }
+
+    window.toggleStep3Drawer = () => {
+      setStep3DrawerExpanded(!isStep3Expanded);
+    };
+
+    function setSavedRoutesDrawerExpanded(expanded) {
+      isSavedRoutesExpanded = Boolean(expanded);
+      const body = document.getElementById('saved-routes-drawer-body');
+      const icon = document.getElementById('saved-routes-toggle-icon');
+      if (!body || !icon) return;
+      if (isSavedRoutesExpanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起 ▲';
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '展開 ▼';
+      }
+    }
+
+    window.toggleSavedRoutesDrawer = () => {
+      setSavedRoutesDrawerExpanded(!isSavedRoutesExpanded);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSettings();
+        closeGroupManager();
+        closePassDateModal();
+        closeEditTimeModal();
+        closeDeleteModal();
+        closeExtraExpenseModal();
+      }
+    });
+
+    // ==========================================
+    // 0. 九巴官方正價資料庫引擎 (支援直連 + 跨域代理備援 + 按路線即時抓取各站正價)
+    // ==========================================
+    async function fetchWithTimeout(url, timeoutMs = 12000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchJsonWithCorsFallback(targetUrl, timeoutMs = 12000) {
+      const candidates = [
+        targetUrl,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+      let lastErr = null;
+      for (const url of candidates) {
+        try {
+          return await fetchWithTimeout(url, timeoutMs);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('無法連線至定價伺服器');
+    }
+
+    function extractArrayFromTDJson(raw) {
+      if (Array.isArray(raw)) return raw;
+      if (raw && typeof raw === 'object') {
+        if (Array.isArray(raw.ROUTE)) return raw.ROUTE;
+        if (Array.isArray(raw.RSTOP)) return raw.RSTOP;
+        const firstArr = Object.values(raw).find(v => Array.isArray(v));
+        if (firstArr) return firstArr;
+      }
+      return [];
+    }
+
+    const fetchedRouteStopFareSet = new Set();
+    async function ensureRouteStopFaresLoaded(route, dir = 'O') {
+      const rNo = String(route || '').trim().toUpperCase();
+      if (!rNo) return false;
+      const cacheKey = `${rNo}_${dir}`;
+      if (fetchedRouteStopFareSet.has(cacheKey)) return true;
+
+      const bound = dir === 'I' ? '2' : '1';
+      const kmbUrl = `https://search.kmb.hk/KMBWebSite/Function/FunctionRequest.ashx?action=getstops&route=${encodeURIComponent(rNo)}&bound=${bound}&serviceType=1`;
+      try {
+        const json = await fetchJsonWithCorsFallback(kmbUrl, 9000);
+        const stops = json?.data?.routeStops || [];
+        if (stops.length === 0) return false;
+
+        let maxFare = 0;
+        stops.forEach((st, idx) => {
+          const seq = String(idx + 1);
+          const fare = parseFloat(st.AirFare);
+          if (!isNaN(fare) && fare > 0) {
+            if (fare > maxFare) maxFare = fare;
+            officialFareDB.stopFares[`${rNo}_${dir}_${seq}`] = fare;
+          }
+        });
+        if (maxFare > 0 && (!officialFareDB.routeFares[rNo] || maxFare > officialFareDB.routeFares[rNo])) {
+          officialFareDB.routeFares[rNo] = maxFare;
+        }
+        fetchedRouteStopFareSet.add(cacheKey);
+        try {
+          localStorage.setItem(ROUTE_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: officialFareDB.routeFares }));
+          localStorage.setItem(STOP_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: officialFareDB.stopFares }));
+        } catch { /* 略過 */ }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    window.initOfficialFares = async (forceRefresh = false) => {
+      const statusEl = document.getElementById('fare-db-status');
+
+      const cachedRoute = JSON.parse(localStorage.getItem(ROUTE_FARES_CACHE_KEY) || 'null');
+      const cachedStop = JSON.parse(localStorage.getItem(STOP_FARES_CACHE_KEY) || 'null');
+
+      if (cachedRoute && Object.keys(cachedRoute.data || {}).length > 0) {
+        officialFareDB.routeFares = cachedRoute.data;
+        officialFareDB.stopFares = (cachedStop && cachedStop.data) ? cachedStop.data : {};
+      }
+
+      if (!forceRefresh && cachedRoute && (Date.now() - cachedRoute.ts < 14 * 86400 * 1000) && Object.keys(cachedRoute.data || {}).length > 0) {
+        const hasStop = Object.keys(officialFareDB.stopFares).length > 0;
+        if (statusEl) {
+          statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(officialFareDB.routeFares).length} 條線${hasStop ? '含分段' : ''})`;
+        }
+        return;
+      }
+
+      if (statusEl) statusEl.innerText = '⏳ 正在載入九巴全線正價表...';
+
+      let kmbRouteIdMap = {};
+      try {
+        const routeRaw = await fetchJsonWithCorsFallback('https://static.data.gov.hk/td/routes-fares-json/ROUTE_BUS.json', 14000);
+        const routeList = extractArrayFromTDJson(routeRaw);
+        const routeFares = { ...officialFareDB.routeFares };
+
+        routeList.forEach(r => {
+          const comp = String(r.COMPANY_CODE || r.companyCode || '').toUpperCase();
+          if (!comp.includes('KMB') && !comp.includes('LWB')) return;
+          const rNo = String(r.ROUTE_NAMEE || r.routeNameE || '').trim().toUpperCase();
+          const rId = String(r.ROUTE_ID || r.routeId || '');
+          const fare = parseFloat(r.FULL_FARE ?? r.fullFare);
+          if (rNo) {
+            if (rId) kmbRouteIdMap[rId] = rNo;
+            if (!isNaN(fare) && fare > 0) {
+              if (!routeFares[rNo] || fare > routeFares[rNo]) {
+                routeFares[rNo] = fare;
+              }
+            }
+          }
+        });
+
+        if (Object.keys(routeFares).length === 0) throw new Error('路線定價資料為空');
+
+        officialFareDB.routeFares = routeFares;
+        try {
+          localStorage.setItem(ROUTE_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: routeFares }));
+        } catch { /* 略過 */ }
+
+        if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(routeFares).length} 條線)`;
+        if (Object.keys(nearbyGroupedRoutes).length > 0) renderNearbyGroupedRoutesList();
+        if (currentSelectedNearbyKey) renderStep2Stops();
+        if (activeGroupFilter === 'auto' && autoMatchedStopInfo) renderUnifiedRouteCards();
+        autoFillOfficialFareFromInput();
+
+      } catch {
+        const count = Object.keys(officialFareDB.routeFares).length;
+        if (count > 0) {
+          if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${count} 條線 · 支援即時查站價)`;
+        } else {
+          if (statusEl) statusEl.innerText = `🟢 隨選路線即時查詢九巴官方分段正價`;
+        }
+        return;
+      }
+
+      try {
+        const rstopRaw = await fetchJsonWithCorsFallback('https://static.data.gov.hk/td/routes-fares-json/RSTOP_BUS.json', 22000);
+        const rstopList = extractArrayFromTDJson(rstopRaw);
+        const stopFares = { ...officialFareDB.stopFares };
+
+        rstopList.forEach(rs => {
+          const rId = String(rs.ROUTE_ID || rs.routeId || '');
+          const rNo = kmbRouteIdMap[rId];
+          if (!rNo) return;
+          const rSeq = String(rs.ROUTE_SEQ || rs.routeSeq || '1');
+          const dir = rSeq === '2' ? 'I' : 'O';
+          const sSeq = String(rs.STOP_SEQ || rs.stopSeq || '');
+          const fare = parseFloat(rs.FULL_FARE ?? rs.fullFare);
+          if (sSeq && !isNaN(fare) && fare > 0) {
+            const key = `${rNo}_${dir}_${sSeq}`;
+            if (!stopFares[key] || fare > stopFares[key]) {
+              stopFares[key] = fare;
+            }
+          }
+        });
+
+        if (Object.keys(stopFares).length > 0) {
+          officialFareDB.stopFares = stopFares;
+          try {
+            localStorage.setItem(STOP_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stopFares }));
+          } catch { /* 略過 */ }
+          if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(officialFareDB.routeFares).length} 條線含分段)`;
+          if (Object.keys(nearbyGroupedRoutes).length > 0) renderNearbyGroupedRoutesList();
+          if (currentSelectedNearbyKey) renderStep2Stops();
+          if (activeGroupFilter === 'auto' && autoMatchedStopInfo) renderUnifiedRouteCards();
+          autoFillOfficialFareFromInput();
+        }
+      } catch { /* 略過 */ }
+    };
+
+    function lookupOfficialFare(route, dir = 'O', seq = null) {
+      const r = String(route || '').trim().toUpperCase();
+      if (!r) return null;
+      if (seq !== null && seq !== '' && officialFareDB.stopFares) {
+        const stopKey = `${r}_${dir}_${seq}`;
+        if (officialFareDB.stopFares[stopKey] !== undefined) {
+          return { fare: officialFareDB.stopFares[stopKey], type: '分段正價' };
+        }
+      }
+      if (officialFareDB.routeFares && officialFareDB.routeFares[r] !== undefined) {
+        return { fare: officialFareDB.routeFares[r], type: '全線正價' };
+      }
+      return null;
+    }
+
+    async function fetchRouteDestTc(route, dirCode) {
+      try {
+        const dirParam = dirCode === 'I' ? 'inbound' : 'outbound';
+        const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route/${route.toUpperCase()}/${dirParam}/1`);
+        const json = await res.json();
+        return (json.data && json.data.dest_tc) ? json.data.dest_tc : '';
+      } catch {
+        return '';
+      }
+    }
+
+    async function fetchRouteEtaMapBySeq(route) {
+      const map = {};
+      try {
+        const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-eta/${route.toUpperCase()}/1`);
+        const json = await res.json();
+        const now = new Date();
+        (json.data || []).forEach(item => {
+          if (!item.eta) return;
+          const key = `${item.dir}_${item.seq}`;
+          if (!map[key]) map[key] = [];
+          if (map[key].length < 3) {
+            const mins = Math.max(0, Math.round((new Date(item.eta) - now) / 60000));
+            map[key].push(mins === 0 ? '即到' : `${mins}分`);
+          }
+        });
+      } catch { /* 忽略 */ }
+      return map;
+    }
+
+    // ==========================================
+    // 1. 單機設定與資料同步更新輔助
+    // ==========================================
+    function saveSettingsLocally(newList = savedRoutes, newGroups = customGroups, newPurchaseDate = passPurchaseDate, newPassQty = passQuantity) {
+      savedRoutes = newList;
+      customGroups = newGroups;
+      passPurchaseDate = newPurchaseDate;
+      passQuantity = newPassQty;
+      persistAllLocalState();
+
+      populateStep3GroupSelect();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      refreshAllEtas();
+      recalculateAndRenderAll();
+    }
+
+    window.confirmClearAllLocalData = () => {
+      const ok = window.confirm("確定要清空所有單機儲存資料（包括車程紀錄、額外交通開支、常用路線及組別）嗎？此操作無法復原。");
+      if (!ok) return;
+
+      savedRoutes = [];
+      customGroups = [];
+      localTrips = [];
+      localExtraExpenses = [];
+      passPurchaseDate = '';
+      passQuantity = 1;
+      activeGroupFilter = 'auto';
+      lastOpenedNamedGroupId = '';
+      autoMatchedStopInfo = null;
+      lastOctopusRecord = null;
+      etaCache = {};
+      destCache = {};
+
+      persistAllLocalState();
+      document.getElementById('octopus-banner').classList.add('hidden');
+
+      populateStep3GroupSelect();
+      renderManageList();
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      recalculateAndRenderAll();
+      closeSettings();
+      showToast("🗑️ 已清空所有本機儲存資料");
+    };
+
+    // ==========================================
+    // 2. 渲染進度卡片（1/2張月票成本 + 車程紀錄 + 額外交通開支）
+    // ==========================================
+    function recalculateAndRenderAll() {
+      const cycle = updateCycleHeaderLabels();
+      updatePassQuantityButtonsUI();
+
+      const pricing = PASS_PRICING[passQuantity] || PASS_PRICING[1];
+      const passCost = pricing.cost;
+      const rebatePassCost = pricing.rebateCost;
+
+      document.getElementById('pass-cost-display').innerText = String(passCost);
+      document.getElementById('rebate-cost-display').innerText = rebatePassCost.toFixed(2);
+
+      const allTrips = localTrips
+        .filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs)
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      const total = allTrips.reduce((sum, t) => sum + Number(t.fare || 0), 0);
+
+      document.getElementById('total-fare').innerText = total.toFixed(1);
+      document.getElementById('trip-count').innerText = `共 ${allTrips.length} 程`;
+      document.getElementById('history-count-pill').innerText = `${allTrips.length} 程`;
+
+      const percent = Math.min(100, (total / passCost) * 100);
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+
+      const badge = document.getElementById('status-badge');
+      const diffText = document.getElementById('diff-text');
+      const rebateDiffText = document.getElementById('rebate-diff-text');
+
+      if (total >= passCost) {
+        badge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400";
+        badge.innerText = "🎉 已回本";
+        diffText.innerText = `已淨賺 $${(total - passCost).toFixed(1)}`;
+        diffText.className = "text-emerald-400 font-bold";
+      } else if (total >= rebatePassCost) {
+        badge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300";
+        badge.innerText = `✨ 回贈已回本 (${percent.toFixed(0)}%)`;
+        diffText.innerText = `仲差 $${(passCost - total).toFixed(1)} 回本`;
+        diffText.className = "text-gray-300";
+      } else {
+        badge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-400";
+        badge.innerText = `進度 ${percent.toFixed(0)}%`;
+        diffText.innerText = `仲差 $${(passCost - total).toFixed(1)} 回本`;
+        diffText.className = "text-gray-300";
+      }
+
+      if (total >= rebatePassCost) {
+        rebateDiffText.innerText = `🎉 回贈後已淨賺 $${(total - rebatePassCost).toFixed(2)}`;
+        rebateDiffText.className = "text-emerald-400 font-bold";
+      } else {
+        rebateDiffText.innerText = `回贈後仲差 $${(rebatePassCost - total).toFixed(2)} 回本`;
+        rebateDiffText.className = "text-sky-300";
+      }
+
+      // 渲染今期車程紀錄
+      const historyEl = document.getElementById('history-list');
+      if (allTrips.length === 0) {
+        historyEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">今期暫無搭車紀錄</p>`;
+      } else {
+        historyEl.innerHTML = allTrips.map(t => {
+          const timeStr = new Date(t.timestamp).toLocaleString('zh-HK', {
+            timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+          });
+
+          return `
+            <div class="py-2 flex justify-between items-center gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-white bg-red-600/90 px-2 py-0.5 rounded text-xs">${escapeHtml(t.route)}</span>
+                  <span class="text-xs text-gray-300">${timeStr}</span>
+                </div>
+                ${t.stopName ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(simplifyStopName(t.stopName))}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <span class="font-bold text-gray-100 mr-1">$${Number(t.fare).toFixed(1)}</span>
+                <button onclick="openEditTimeModal('${escapeJs(t.id)}', ${t.timestamp}, '${escapeJs(t.route)}', ${t.fare})"
+                  class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-1.5 py-1 rounded text-[11px] font-medium active:scale-95">
+                  🕒
+                </button>
+                <button onclick="openDeleteModal('trip', '${escapeJs(t.id)}', '${escapeJs(t.route)}', ${t.fare}, ${t.timestamp})"
+                  class="bg-red-950/70 hover:bg-red-900 text-red-400 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
+                  刪除
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 渲染額外交通開支欄與總計
+      renderExtraExpensesSection(cycle);
+      renderSuggestedRoutes(allTrips);
+    }
+
+    function renderExtraExpensesSection(cycle) {
+      const allExtras = localExtraExpenses
+        .filter(e => e.timestamp >= cycle.startMs && e.timestamp <= cycle.endMs)
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      const extraTotal = allExtras.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+      document.getElementById('extra-expense-count-pill').innerText = `${allExtras.length} 筆`;
+      document.getElementById('extra-expense-total').innerText = extraTotal.toFixed(1);
+
+      const listEl = document.getElementById('extra-expense-list');
+      if (allExtras.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">今期暫無額外交通開支</p>`;
+        return;
+      }
+
+      listEl.innerHTML = allExtras.map(e => {
+        const timeStr = new Date(e.timestamp).toLocaleString('zh-HK', {
+          timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        return `
+          <div class="py-2 flex justify-between items-center gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-amber-200 bg-amber-600/30 border border-amber-500/40 px-2 py-0.5 rounded text-xs">${escapeHtml(e.title)}</span>
+                <span class="text-xs text-gray-300">${timeStr}</span>
+              </div>
+              ${e.note ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(e.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <span class="font-bold text-amber-300 mr-1">$${Number(e.amount).toFixed(1)}</span>
+              <button onclick="openExtraExpenseModal('${escapeJs(e.id)}', '${escapeJs(e.title)}', ${Number(e.amount)}, ${e.timestamp}, '${escapeJs(e.note || '')}')"
+                class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
+                編輯
+              </button>
+              <button onclick="openDeleteModal('extra', '${escapeJs(e.id)}', '${escapeJs(e.title)}', ${Number(e.amount)}, ${e.timestamp})"
+                class="bg-red-950/70 hover:bg-red-900 text-red-400 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
+                刪除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 3. 單機即時記帳 ＆ 額外交通開支新增/更新
+    // ==========================================
+    function createInstantTripRecord({ route, fare, stopName = '' }) {
+      const hk = getHKTimeInfo();
+      const cleanRoute = String(route || '推算中').toUpperCase();
+      const numFare = Number(fare || 0);
+      const cleanStop = simplifyStopName(stopName);
+      const nowMs = Date.now();
+      const id = 'trip_' + nowMs + '_' + Math.random().toString(36).slice(2, 6);
+
+      const newItem = {
+        id,
+        month: hk.monthStr,
+        route: cleanRoute,
+        fare: numFare,
+        stopName: cleanStop,
+        timestamp: nowMs
+      };
+      localTrips.unshift(newItem);
+      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      recalculateAndRenderAll();
+      return { type: 'trip', id };
+    }
+
+    function updateExistingTripRecord(recordRef, { route, fare, stopName }) {
+      if (!recordRef || !recordRef.id) return;
+      const cleanRoute = String(route || '').toUpperCase();
+      const numFare = Number(fare || 0);
+      const cleanStop = simplifyStopName(stopName);
+
+      localTrips = localTrips.map(t => t.id === recordRef.id ? {
+        ...t,
+        route: cleanRoute,
+        fare: numFare,
+        stopName: cleanStop
+      } : t);
+      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      recalculateAndRenderAll();
+    }
+
+    function createExtraExpenseRecord({ title, amount, note = '', timestamp = Date.now() }) {
+      const hk = getHKTimeInfo(new Date(timestamp));
+      const cleanTitle = String(title || '八達通交通').trim();
+      const numAmount = Number(amount || 0);
+      const cleanNote = String(note || '').trim();
+      const id = 'ext_' + timestamp + '_' + Math.random().toString(36).slice(2, 6);
+
+      const newItem = {
+        id,
+        month: hk.monthStr,
+        title: cleanTitle,
+        amount: numAmount,
+        note: cleanNote,
+        timestamp
+      };
+      localExtraExpenses.unshift(newItem);
+      writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+      recalculateAndRenderAll();
+      return { type: 'extra', id, title: cleanTitle, amount: numAmount, note: cleanNote, timestamp };
+    }
+
+    window.logTripNow = (route, fare, stopName = '', silentToast = false) => {
+      const rec = createInstantTripRecord({ route, fare, stopName });
+      if (!silentToast) {
+        showToast(`✅ 已即時入帳 ${route.toUpperCase()} (+$${Number(fare).toFixed(1)})`);
+      }
+      return rec;
+    };
+
+    // ==========================================
+    // 4. 八達通拍卡自動分流引擎：
+    //    - 巴士 + $0 -> 今期車程紀錄 (自動推算路線及官方正價)
+    //    - 非 $0 (金額 > 0) -> 自動加入「額外交通開支」及總計
+    // ==========================================
+    function checkOctopusPayload() {
+      const cleanedAmt = rawOctopusAmount !== null
+        ? String(rawOctopusAmount).replace(/[^0-9.-]/g, '')
+        : '';
+      const parsedAmt = cleanedAmt !== '' ? parseFloat(cleanedAmt) : 0;
+      const isZeroFare = !isNaN(parsedAmt) && parsedAmt === 0;
+      const isPaidFare = !isNaN(parsedAmt) && parsedAmt > 0;
+      const isBusMerchant = rawOctopusMerchant === '' || /巴士|九巴|龍運|城巴|新巴|kmb|lwb|ctb|bus|octopus|八達通|交通/i.test(rawOctopusMerchant);
+      return { isBusMerchant, isZeroFare, isPaidFare, parsedAmt };
+    }
+
+    function lookupHistoricalRouteStats() {
+      const currentHour = getHKTimeInfo().hour;
+      const byRoute = {};
+
+      localTrips.forEach(t => {
+        const rNo = String(t.route || '').trim().toUpperCase();
+        if (!rNo || rNo === '推算中') return;
+        if (!byRoute[rNo]) {
+          byRoute[rNo] = { route: rNo, fare: Number(t.fare || 0), stopName: t.stopName || '', totalCount: 0, hourMatchCount: 0, latest: 0 };
+        }
+        byRoute[rNo].totalCount += 1;
+        const tHour = getHKTimeInfo(new Date(t.timestamp)).hour;
+        const diffH = Math.min(Math.abs(currentHour - tHour), 24 - Math.abs(currentHour - tHour));
+        if (diffH <= 2) byRoute[rNo].hourMatchCount += 1;
+        if (t.timestamp >= byRoute[rNo].latest) {
+          byRoute[rNo].latest = t.timestamp;
+          if (Number(t.fare) > 0) byRoute[rNo].fare = Number(t.fare);
+          if (t.stopName) byRoute[rNo].stopName = t.stopName;
+        }
+      });
+
+      return byRoute;
+    }
+
+    function resolveFareFromRecords(routeNo, matchedSavedItem, histStatsMap, dir = 'O', seq = null) {
+      if (matchedSavedItem && Number(matchedSavedItem.fare) > 0) {
+        return Number(matchedSavedItem.fare);
+      }
+      const cleanR = String(routeNo || '').toUpperCase();
+      const official = lookupOfficialFare(cleanR, dir, seq);
+      if (official && Number(official.fare) > 0) {
+        return Number(official.fare);
+      }
+      if (histStatsMap[cleanR] && Number(histStatsMap[cleanR].fare) > 0) {
+        return Number(histStatsMap[cleanR].fare);
+      }
+      return 0;
+    }
+
+    async function handleOctopusBusZeroAutoTap() {
+      const { isBusMerchant, isZeroFare, isPaidFare, parsedAmt } = checkOctopusPayload();
+
+      const banner = document.getElementById('octopus-banner');
+      const cardEl = document.getElementById('octopus-banner-card');
+      const titleEl = document.getElementById('octopus-banner-title');
+      const detailEl = document.getElementById('octopus-banner-detail');
+      const altBox = document.getElementById('octopus-alt-routes');
+      const editExtraBtn = document.getElementById('octopus-edit-extra-btn');
+
+      // 情況 A：非 $0 交通拍卡（金額 > 0）-> 自動寫入「額外交通開支」並累計總計
+      if (isPaidFare) {
+        const merchantTitle = rawOctopusMerchant || '八達通交通';
+        const extraRec = createExtraExpenseRecord({
+          title: merchantTitle,
+          amount: parsedAmt,
+          note: '八達通自動拍卡'
+        });
+        lastOctopusRecord = extraRec;
+
+        banner.classList.remove('hidden');
+        cardEl.className = 'bg-amber-950/95 border border-amber-400 rounded-2xl p-3.5 shadow-xl space-y-2';
+        titleEl.className = 'text-xs font-bold text-amber-300';
+        titleEl.innerText = '💳 八達通額外交通開支已自動入帳';
+        detailEl.innerText = `${merchantTitle} +$${parsedAmt.toFixed(1)}`;
+        altBox.classList.add('hidden');
+        editExtraBtn.classList.remove('hidden');
+        return;
+      }
+
+      // 情況 B：非巴士且為 $0 -> 略過
+      if (!isBusMerchant || !isZeroFare) {
+        banner.classList.remove('hidden');
+        titleEl.innerText = '⚠️ 八達通拍卡已略過（非巴士 $0）';
+        detailEl.innerText = `收到商戶：「${rawOctopusMerchant || '無'}」｜金額：「${rawOctopusAmount || '0'}」`;
+        editExtraBtn.classList.add('hidden');
+        return;
+      }
+
+      // 情況 C：巴士 + $0 -> 今期車程紀錄（月票正價車資推算）
+      banner.classList.remove('hidden');
+      cardEl.className = 'bg-emerald-900/95 border border-emerald-400 rounded-2xl p-3.5 shadow-xl space-y-2';
+      titleEl.className = 'text-xs font-bold text-emerald-300';
+      titleEl.innerText = '🐙 八達通巴士 $0 已即時入帳';
+      detailEl.innerText = '⏳ 正在根據定位、附近車站及儲存紀錄推算路線...';
+      altBox.classList.add('hidden');
+      editExtraBtn.classList.add('hidden');
+
+      const histStats = lookupHistoricalRouteStats();
+      const initialGuess = savedRoutes[0] || null;
+      const instantRec = createInstantTripRecord({
+        route: initialGuess ? initialGuess.route : '推算中',
+        fare: initialGuess ? Number(initialGuess.fare) : 0,
+        stopName: initialGuess ? `${simplifyStopName(initialGuess.stopName)} (推算中)` : '定位推算中...'
+      });
+      lastOctopusRecord = instantRec;
+
+      let userCoords = null;
+      try {
+        const pos = await new Promise((resolve, reject) => {
+          if (!navigator.geolocation) return reject(new Error('No GPS'));
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true, timeout: 4500, maximumAge: 20000
+          });
+        });
+        userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        lastUserCoords = userCoords;
+        writeJsonStorage(STORAGE_KEYS.LAST_GPS, userCoords);
+      } catch {
+        userCoords = lastUserCoords;
+      }
+
+      let candidates = [];
+
+      try {
+        const allStops = await getAllKmbStopsCached();
+        const stopCoordMap = {};
+        allStops.forEach(s => { stopCoordMap[s.stop] = s; });
+
+        const activeArrivingRoutesAtStop = new Set();
+        let nearbyStops = [];
+        if (userCoords) {
+          nearbyStops = allStops
+            .map(s => ({
+              ...s,
+              dist: Math.round(getDistanceMeters(userCoords.lat, userCoords.lng, parseFloat(s.lat), parseFloat(s.long)))
+            }))
+            .filter(s => !isNaN(s.dist) && s.dist <= 400)
+            .sort((a, b) => a.dist - b.dist)
+            .slice(0, 4);
+
+          const now = new Date();
+          await Promise.all(nearbyStops.map(async (st) => {
+            try {
+              const ctrl = new AbortController();
+              const t = setTimeout(() => ctrl.abort(), 2500);
+              const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${st.stop}`, { signal: ctrl.signal });
+              clearTimeout(t);
+              const json = await res.json();
+              (json.data || []).forEach(item => {
+                if (item.eta) {
+                  const mins = Math.round((new Date(item.eta) - now) / 60000);
+                  if (mins >= -1 && mins <= 3) {
+                    activeArrivingRoutesAtStop.add(`${item.route}_${st.stop}`);
+                    activeArrivingRoutesAtStop.add(item.route);
+                  }
+                }
+              });
+            } catch { /* 略過超時 */ }
+          }));
+        }
+
+        savedRoutes.forEach(r => {
+          const rNo = String(r.route || '').toUpperCase();
+          const st = stopCoordMap[r.stopId];
+          const dist = (userCoords && st && st.lat && st.long)
+            ? Math.round(getDistanceMeters(userCoords.lat, userCoords.lng, parseFloat(st.lat), parseFloat(st.long)))
+            : Infinity;
+
+          let score = 0;
+          let reason = '';
+
+          if (dist <= 50) { score += 130; reason = `📍距站 ${dist}m`; }
+          else if (dist <= 150) { score += 95; reason = `📍距站 ${dist}m`; }
+          else if (dist <= 300) { score += 65; reason = `📍距站 ${dist}m`; }
+          else if (dist <= 600) { score += 30; reason = `📍距站 ${dist}m`; }
+
+          if (activeArrivingRoutesAtStop.has(`${rNo}_${r.stopId}`) || (dist <= 300 && activeArrivingRoutesAtStop.has(rNo))) {
+            score += 30;
+          }
+
+          const h = histStats[rNo];
+          if (h) {
+            score += Math.min(40, h.hourMatchCount * 8);
+            score += Math.min(20, h.totalCount * 2);
+            if (!reason && h.hourMatchCount > 0) reason = '🕒常搭時段';
+          }
+
+          if (!reason) reason = '⭐常用儲存路線';
+
+          candidates.push({
+            route: rNo,
+            fare: resolveFareFromRecords(rNo, r, histStats, r.dir),
+            stopName: simplifyStopName(r.stopName),
+            dist,
+            score,
+            reason
+          });
+        });
+
+        if (nearbyStops.length > 0) {
+          const existingSavedNos = new Set(savedRoutes.map(x => String(x.route || '').toUpperCase()));
+          nearbyStops.filter(st => st.dist <= 150).forEach(st => {
+            Object.values(histStats).forEach(h => {
+              if (!existingSavedNos.has(h.route) && activeArrivingRoutesAtStop.has(h.route)) {
+                candidates.push({
+                  route: h.route,
+                  fare: resolveFareFromRecords(h.route, null, histStats),
+                  stopName: simplifyStopName(st.name_tc || h.stopName),
+                  dist: st.dist,
+                  score: 70 + Math.min(30, h.hourMatchCount * 8) + Math.min(15, h.totalCount * 2),
+                  reason: `📍附近站(${st.dist}m)＋歷史紀錄`
+                });
+              }
+            });
+          });
+        }
+      } catch { /* 若離線無車站表則直接依歷史紀錄與常用路線排序 */ }
+
+      if (candidates.length === 0) {
+        const histSorted = Object.values(histStats).sort((a, b) => (b.hourMatchCount - a.hourMatchCount) || (b.totalCount - a.totalCount));
+        if (histSorted.length > 0) {
+          const topH = histSorted[0];
+          candidates.push({
+            route: topH.route,
+            fare: topH.fare,
+            stopName: simplifyStopName(topH.stopName),
+            dist: Infinity,
+            score: 10,
+            reason: '🕒歷史乘搭推算'
+          });
+        }
+      }
+
+      candidates.sort((a, b) => (b.score - a.score) || (a.dist - b.dist));
+
+      if (candidates.length === 0) {
+        detailEl.innerText = '已建立 $0 紀錄，請先儲存至少一條常用路線或手動編輯';
+        return;
+      }
+
+      const best = candidates[0];
+
+      updateExistingTripRecord(lastOctopusRecord, {
+        route: best.route,
+        fare: best.fare,
+        stopName: best.stopName
+      });
+
+      titleEl.innerText = `🐙 八達通巴士 $0 自動入帳（${best.reason}）`;
+      detailEl.innerText = `${best.route}${best.stopName ? `（${best.stopName}）` : ''} +$${Number(best.fare).toFixed(1)}`;
+
+      const alts = candidates.slice(1, 4).filter(c => c.route !== best.route || c.stopName !== best.stopName);
+      if (alts.length > 0) {
+        altBox.classList.remove('hidden');
+        altBox.innerHTML = `<span class="text-[10px] text-emerald-300 flex-shrink-0">改選：</span>` + alts.map(a => `
+          <button onclick="switchOctopusInferredRoute('${escapeJs(a.route)}', ${a.fare}, '${escapeJs(a.stopName)}')"
+            class="flex-shrink-0 bg-black/45 hover:bg-black/70 border border-emerald-500/40 text-white text-[11px] font-bold px-2 py-1 rounded-lg active:scale-95">
+            ${escapeHtml(a.route)} $${Number(a.fare).toFixed(1)}
+          </button>
+        `).join('');
+      }
+    }
+
+    window.editLastOctopusExtraExpense = () => {
+      if (!lastOctopusRecord || lastOctopusRecord.type !== 'extra') return;
+      openExtraExpenseModal(
+        lastOctopusRecord.id,
+        lastOctopusRecord.title,
+        lastOctopusRecord.amount,
+        lastOctopusRecord.timestamp,
+        lastOctopusRecord.note || ''
+      );
+    };
+
+    window.switchOctopusInferredRoute = (route, fare, stopName) => {
+      if (!lastOctopusRecord || lastOctopusRecord.type !== 'trip') return;
+      updateExistingTripRecord(lastOctopusRecord, { route, fare, stopName });
+      document.getElementById('octopus-banner-title').innerText = '🐙 八達通巴士 $0 已更正路線';
+      document.getElementById('octopus-banner-detail').innerText = `${route}${stopName ? `（${stopName}）` : ''} +$${Number(fare).toFixed(1)}`;
+      showToast(`✅ 已更正為 ${route} (+$${Number(fare).toFixed(1)})`);
+    };
+
+    window.undoOctopusAutoTrip = () => {
+      document.getElementById('octopus-banner').classList.add('hidden');
+      if (lastOctopusRecord) {
+        const target = lastOctopusRecord;
+        lastOctopusRecord = null;
+        if (target.type === 'extra') {
+          localExtraExpenses = localExtraExpenses.filter(e => e.id !== target.id);
+          writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+          recalculateAndRenderAll();
+          showToast("🗑️ 已撤銷剛才的八達通額外開支");
+        } else {
+          localTrips = localTrips.filter(t => t.id !== target.id);
+          writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+          recalculateAndRenderAll();
+          showToast("🗑️ 已撤銷剛才的八達通自動紀錄");
+        }
+      }
+    };
+
+    // ==========================================
+    // 5. 編輯車程時間、刪除確認 ＆ 新增/手動編輯額外交通開支視窗
+    // ==========================================
+    window.openEditTimeModal = (id, timestamp, route, fare) => {
+      editingTripTarget = { id };
+      const hk = getHKTimeInfo(new Date(timestamp));
+      document.getElementById('edit-trip-summary').innerText = `路線：${route}（$${Number(fare).toFixed(1)}）`;
+      document.getElementById('edit-trip-datetime').value = hk.datetimeLocal;
+      document.getElementById('edit-time-modal').classList.remove('hidden');
+    };
+
+    window.closeEditTimeModal = () => {
+      document.getElementById('edit-time-modal').classList.add('hidden');
+      editingTripTarget = null;
+    };
+
+    window.saveEditedTripTime = () => {
+      if (!editingTripTarget) return;
+      const val = document.getElementById('edit-trip-datetime').value;
+      if (!val) return showToast("⚠️ 請選擇有效的日期與時間", true);
+
+      const newTimestamp = new Date(`${val}:00+08:00`).getTime();
+      if (isNaN(newTimestamp)) return showToast("⚠️ 時間格式不正確", true);
+
+      const newHK = getHKTimeInfo(new Date(newTimestamp));
+      const { id } = editingTripTarget;
+
+      localTrips = localTrips.map(t => t.id === id ? {
+        ...t,
+        timestamp: newTimestamp,
+        month: newHK.monthStr
+      } : t);
+      writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+      recalculateAndRenderAll();
+      closeEditTimeModal();
+      showToast(`🕒 已更新時間為 ${newHK.month}/${newHK.day} ${String(newHK.hour).padStart(2, '0')}:${String(newHK.minute).padStart(2, '0')}`);
+    };
+
+    window.openDeleteModal = (kind, id, title, fare, timestamp) => {
+      deletingTripTarget = { kind, id };
+      const timeStr = new Date(timestamp).toLocaleString('zh-HK', {
+        timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      const label = kind === 'extra' ? '開支項目' : '路線';
+      document.getElementById('delete-trip-summary').innerText = `${label}：${title}（$${Number(fare).toFixed(1)}）｜時間：${timeStr}`;
+      document.getElementById('delete-confirm-modal').classList.remove('hidden');
+    };
+
+    window.closeDeleteModal = () => {
+      document.getElementById('delete-confirm-modal').classList.add('hidden');
+      deletingTripTarget = null;
+    };
+
+    window.confirmDeleteTrip = () => {
+      if (!deletingTripTarget) return;
+      const { kind, id } = deletingTripTarget;
+      if (kind === 'extra') {
+        localExtraExpenses = localExtraExpenses.filter(e => e.id !== id);
+        writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+        recalculateAndRenderAll();
+        showToast("🗑️ 已刪除額外交通開支");
+      } else {
+        localTrips = localTrips.filter(t => t.id !== id);
+        writeJsonStorage(STORAGE_KEYS.TRIPS, localTrips);
+        recalculateAndRenderAll();
+        showToast("🗑️ 已刪除車程紀錄");
+      }
+      closeDeleteModal();
+    };
+
+    // 額外交通開支 新增 / 編輯 Modal 控制
+    window.openExtraExpenseModal = (id = '', title = '', amount = '', timestamp = Date.now(), note = '') => {
+      const isEdit = Boolean(id);
+      document.getElementById('extra-expense-modal-title').innerText = isEdit ? '✏️ 編輯額外交通開支' : '💳 新增額外交通開支';
+      document.getElementById('extra-expense-edit-id').value = id;
+      document.getElementById('extra-expense-title-input').value = title;
+      document.getElementById('extra-expense-amount-input').value = amount !== '' ? Number(amount).toFixed(1) : '';
+      document.getElementById('extra-expense-note-input').value = note;
+
+      const hk = getHKTimeInfo(new Date(timestamp || Date.now()));
+      document.getElementById('extra-expense-datetime-input').value = hk.datetimeLocal;
+      document.getElementById('extra-expense-modal').classList.remove('hidden');
+    };
+
+    window.closeExtraExpenseModal = () => {
+      document.getElementById('extra-expense-modal').classList.add('hidden');
+    };
+
+    window.fillExtraExpensePreset = (label) => {
+      document.getElementById('extra-expense-title-input').value = label;
+      document.getElementById('extra-expense-amount-input').focus();
+    };
+
+    window.saveExtraExpenseModal = () => {
+      const editId = document.getElementById('extra-expense-edit-id').value;
+      const title = document.getElementById('extra-expense-title-input').value.trim();
+      const amount = parseFloat(document.getElementById('extra-expense-amount-input').value);
+      const dtVal = document.getElementById('extra-expense-datetime-input').value;
+      const note = document.getElementById('extra-expense-note-input').value.trim();
+
+      if (!title) return showToast("⚠️ 請輸入交通工具或項目名稱", true);
+      if (isNaN(amount) || amount <= 0) return showToast("⚠️ 請輸入大於 0 的金額", true);
+
+      const newTimestamp = dtVal ? new Date(`${dtVal}:00+08:00`).getTime() : Date.now();
+      if (isNaN(newTimestamp)) return showToast("⚠️ 日期時間格式不正確", true);
+      const newHK = getHKTimeInfo(new Date(newTimestamp));
+
+      if (editId) {
+        localExtraExpenses = localExtraExpenses.map(e => e.id === editId ? {
+          ...e,
+          title,
+          amount,
+          note,
+          timestamp: newTimestamp,
+          month: newHK.monthStr
+        } : e);
+        writeJsonStorage(STORAGE_KEYS.EXTRA, localExtraExpenses);
+        recalculateAndRenderAll();
+
+        if (lastOctopusRecord && lastOctopusRecord.type === 'extra' && lastOctopusRecord.id === editId) {
+          lastOctopusRecord = { ...lastOctopusRecord, title, amount, note, timestamp: newTimestamp };
+          document.getElementById('octopus-banner-detail').innerText = `${title} +$${amount.toFixed(1)}`;
+        }
+        showToast(`✅ 已更新開支：${title} ($${amount.toFixed(1)})`);
+      } else {
+        createExtraExpenseRecord({ title, amount, note, timestamp: newTimestamp });
+        showToast(`💳 已新增額外開支：${title} (+$${amount.toFixed(1)})`);
+      }
+      closeExtraExpenseModal();
+    };
+
+    // ==========================================
+    // 6. 智能建議路線（預設縮細 · 僅記錄非儲存路線並按乘搭次數排序）
+    // ==========================================
+    function renderSuggestedRoutes(allTrips = null) {
+      const section = document.getElementById('suggested-section');
+      const listEl = document.getElementById('suggested-list');
+      const countPill = document.getElementById('suggested-count-pill');
+
+      const cycle = computePassCycleInfo();
+      const tripsSource = allTrips || localTrips.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs);
+
+      if (tripsSource.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      const savedRouteNumbers = new Set(
+        savedRoutes.map(r => String(r.route || '').trim().toUpperCase()).filter(Boolean)
+      );
+
+      const stats = {};
+      tripsSource.forEach(t => {
+        const cleanRoute = String(t.route || '').trim().toUpperCase();
+        if (!cleanRoute || cleanRoute === '推算中' || savedRouteNumbers.has(cleanRoute)) return;
+
+        if (!stats[cleanRoute]) {
+          stats[cleanRoute] = { route: cleanRoute, fare: t.fare, stopName: t.stopName, count: 0, latest: 0 };
+        }
+        stats[cleanRoute].count += 1;
+
+        if (t.timestamp >= stats[cleanRoute].latest) {
+          stats[cleanRoute].latest = t.timestamp;
+          stats[cleanRoute].fare = t.fare;
+          if (t.stopName) stats[cleanRoute].stopName = t.stopName;
+        }
+      });
+
+      const topRoutes = Object.values(stats)
+        .sort((a, b) => (b.count - a.count) || (b.latest - a.latest))
+        .slice(0, 6);
+
+      if (topRoutes.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      if (countPill) countPill.innerText = `${topRoutes.length} 條`;
+      applySuggestedDrawerUI();
+
+      listEl.innerHTML = topRoutes.map(r => `
+        <button onclick="logTripNow('${escapeJs(r.route)}', ${r.fare}, '${escapeJs(r.stopName)}')"
+          class="flex-shrink-0 bg-gray-900 hover:bg-gray-700 border border-amber-500/40 rounded-xl px-3 py-2 text-left active:scale-95 transition">
+          <div class="flex items-center gap-1.5">
+            <span class="kmb-red text-white font-extrabold text-xs px-1.5 py-0.5 rounded">${escapeHtml(r.route)}</span>
+            <span class="text-xs font-bold text-amber-300">+$${Number(r.fare).toFixed(1)}</span>
+          </div>
+          ${r.stopName ? `<div class="text-[10px] text-gray-300 truncate max-w-[115px] mt-1">${escapeHtml(simplifyStopName(r.stopName))}</div>` : ''}
+          <div class="text-[10px] text-gray-400 mt-0.5">已搭 <b class="text-amber-300">${r.count}</b> 次 · 點擊記帳</div>
+        </button>
+      `).join('');
+    }
+
+    // ==========================================
+    // 7. 巴士站 50m 自動定位、無滑動組別篩選、組別/路線排序 ＆ 最後開啟組別
+    // ==========================================
+    function getActiveTargetGroup() {
+      if (activeGroupFilter && activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
+        return customGroups.find(g => g.id === activeGroupFilter) || null;
+      }
+      return null;
+    }
+
+    function renderGroupTabs() {
+      const bar = document.getElementById('group-tabs-bar');
+      const hint = document.getElementById('group-auto-hint');
+      const recheckBtn = document.getElementById('recheck-stop-gps-btn');
+
+      const pills = [];
+
+      // 1. 自動定位按鈕（50m 範圍）
+      const isAuto = activeGroupFilter === 'auto';
+      pills.push(`
+        <button data-tab-id="auto" onclick="selectGroupFilter('auto')"
+          class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isAuto ? 'bg-sky-600 text-white ring-2 ring-sky-400/50 shadow' : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
+          📍 自動定位 (50m)
+        </button>
+      `);
+
+      // 2. 自訂組別按鈕
+      customGroups.forEach((g, idx) => {
+        const isSelected = activeGroupFilter === g.id;
+        if (isMainSortMode) {
+          pills.push(`
+            <div data-tab-id="${escapeHtml(g.id)}"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold border ${isSelected ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-gray-900 border-amber-500/50 text-gray-200'}">
+              <button onclick="moveCustomGroup(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''} class="disabled:opacity-30 text-amber-300 px-1 active:scale-90" title="左移">◀</button>
+              <span onclick="selectGroupFilter('${escapeJs(g.id)}')" class="cursor-pointer">${escapeHtml(g.name)}</span>
+              <button onclick="moveCustomGroup(${idx}, 'down')" ${idx === customGroups.length - 1 ? 'disabled' : ''} class="disabled:opacity-30 text-amber-300 px-1 active:scale-90" title="右移">▶</button>
+            </div>
+          `);
+        } else {
+          pills.push(`
+            <button data-tab-id="${escapeHtml(g.id)}" onclick="selectGroupFilter('${escapeJs(g.id)}')"
+              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isSelected ? 'bg-indigo-600 text-white ring-2 ring-indigo-400/60 shadow' : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
+              ${escapeHtml(g.name)} (${(g.routeKeys || []).length})
+            </button>
+          `);
+        }
+      });
+
+      if (customGroups.length === 0) {
+        pills.push(`
+          <button onclick="openGroupManager()" class="text-[11px] bg-gray-900 hover:bg-gray-700 text-indigo-300 border border-indigo-500/40 px-2.5 py-1 rounded-full">
+            ➕ 新增組別
+          </button>
+        `);
+      }
+
+      bar.innerHTML = pills.join('');
+
+      const lastNamedGroup = lastOpenedNamedGroupId
+        ? customGroups.find(g => g.id === lastOpenedNamedGroupId)
+        : null;
+
+      if (activeGroupFilter === 'auto') {
+        recheckBtn.classList.remove('hidden');
+        if (isDetectingAutoStop && !autoMatchedStopInfo) {
+          hint.innerText = `📡 正在偵測 50m 範圍內巴士站...`;
+        } else if (autoMatchedStopInfo) {
+          const stopTitle = simplifyStopName(autoMatchedStopInfo.stopObj.name_tc);
+          hint.innerText = `📍 已進入「${stopTitle}」(${autoMatchedStopInfo.dist}m / 50m內) · 全站 ${autoMatchedStopInfo.rawRoutes.length} 條線`;
+        } else {
+          hint.innerText = `📍 自動定位（未進入 50m 範圍 · 顯示全部已存路線）`;
+        }
+      } else {
+        recheckBtn.classList.add('hidden');
+        const tg = getActiveTargetGroup();
+        if (tg) {
+          hint.innerText = `📂 最後開啟組別：${tg.name}（再點一次取消選取）`;
+        } else {
+          hint.innerText = lastNamedGroup
+            ? `📋 未選擇組別 · 顯示全部（上次開啟組別：${lastNamedGroup.name}）`
+            : `📋 未選擇組別 · 顯示全部已存路線`;
+        }
+      }
+    }
+
+    window.selectGroupFilter = (filterId) => {
+      if (isMainSortMode && filterId === 'auto') {
+        isMainSortMode = false;
+        restoreAutoFilterAfterSort = false;
+        backupBeforeSort = null;
+        routeDistPreview = {};
+        document.getElementById('sort-mode-banner').classList.add('hidden');
+        restoreDefaultMainControls();
+      }
+
+      if (filterId === 'auto') {
+        if (activeGroupFilter === 'auto') {
+          activeGroupFilter = 'none';
+          autoMatchedStopInfo = null;
+          persistActiveGroupChoice('none');
+          renderGroupTabs();
+          renderUnifiedRouteCards();
+          refreshAllEtas();
+          return;
+        }
+        activeGroupFilter = 'auto';
+        persistActiveGroupChoice('auto');
+        detectAutoBusStop(true);
+        return;
+      }
+
+      if (activeGroupFilter === filterId) {
+        activeGroupFilter = 'none';
+        autoMatchedStopInfo = null;
+        persistActiveGroupChoice('none');
+        renderGroupTabs();
+        renderUnifiedRouteCards();
+        refreshAllEtas();
+        return;
+      }
+
+      activeGroupFilter = filterId;
+      autoMatchedStopInfo = null;
+      persistActiveGroupChoice(filterId);
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      refreshAllEtas();
+    };
+
+    window.manualRefreshUnifiedView = async () => {
+      if (activeGroupFilter === 'auto') {
+        await detectAutoBusStop(true);
+      } else {
+        await refreshAllEtas();
+        showToast("🔄 已刷新實時到站時間");
+      }
+    };
+
+    // 偵測 50m 範圍內巴士站，並取得該站全站路線實時到站時間
+    window.detectAutoBusStop = async (showFeedback = false) => {
+      if (activeGroupFilter !== 'auto') return;
+
+      if (!navigator.geolocation) {
+        autoMatchedStopInfo = null;
+        renderGroupTabs();
+        renderUnifiedRouteCards();
+        if (showFeedback) showToast("❌ 瀏覽器不支援 GPS 定位", true);
+        return;
+      }
+
+      isDetectingAutoStop = true;
+      renderGroupTabs();
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          lastUserCoords = { lat: latitude, lng: longitude };
+          writeJsonStorage(STORAGE_KEYS.LAST_GPS, lastUserCoords);
+
+          const allStops = await getAllKmbStopsCached();
+          const stopsWithin50m = allStops
+            .map(s => ({
+              stopObj: s,
+              dist: Math.round(getDistanceMeters(latitude, longitude, parseFloat(s.lat), parseFloat(s.long)))
+            }))
+            .filter(item => !isNaN(item.dist) && item.dist <= AUTO_STOP_RADIUS_METERS)
+            .sort((a, b) => a.dist - b.dist);
+
+          if (stopsWithin50m.length === 0) {
+            isDetectingAutoStop = false;
+            autoMatchedStopInfo = null;
+            renderGroupTabs();
+            renderUnifiedRouteCards();
+            if (showFeedback) showToast("📍 附近 50m 內無巴士站，已顯示全部路線");
+            return;
+          }
+
+          let chosenStop = stopsWithin50m[0];
+          let rawRoutes = [];
+          const now = new Date();
+
+          for (const candidate of stopsWithin50m) {
+            const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${candidate.stopObj.stop}`);
+            const json = await res.json();
+            const groupedByRouteDir = {};
+
+            (json.data || []).forEach(item => {
+              const rNo = String(item.route || '').trim().toUpperCase();
+              const dir = item.dir || 'O';
+              if (!rNo) return;
+              const key = `${rNo}_${dir}`;
+
+              if (!groupedByRouteDir[key]) {
+                groupedByRouteDir[key] = {
+                  route: rNo,
+                  dir,
+                  seq: item.seq || '',
+                  dest: item.dest_tc || '',
+                  stopId: candidate.stopObj.stop,
+                  stopName: candidate.stopObj.name_tc || '',
+                  etas: [],
+                  rmk: ''
+                };
+              }
+
+              if (!groupedByRouteDir[key].dest && item.dest_tc) {
+                groupedByRouteDir[key].dest = item.dest_tc;
+              }
+              if (!groupedByRouteDir[key].seq && item.seq) {
+                groupedByRouteDir[key].seq = item.seq;
+              }
+
+              if (item.eta) {
+                const mins = Math.max(0, Math.round((new Date(item.eta) - now) / 60000));
+                groupedByRouteDir[key].etas.push(mins);
+              } else if (item.rmk_tc && !groupedByRouteDir[key].rmk) {
+                groupedByRouteDir[key].rmk = item.rmk_tc;
+              }
+            });
+
+            const list = Object.values(groupedByRouteDir);
+            list.forEach(entry => {
+              entry.etas.sort((a, b) => a - b);
+              entry.etas = entry.etas.slice(0, 3);
+            });
+
+            if (list.length > 0) {
+              chosenStop = candidate;
+              rawRoutes = list;
+              break;
+            }
+          }
+
+          await Promise.all(rawRoutes.map(async (item) => {
+            if (!item.dest) {
+              item.dest = await fetchRouteDestTc(item.route, item.dir);
+            }
+          }));
+
+          isDetectingAutoStop = false;
+          autoMatchedStopInfo = {
+            stopObj: chosenStop.stopObj,
+            dist: chosenStop.dist,
+            rawRoutes
+          };
+
+          renderGroupTabs();
+          renderUnifiedRouteCards();
+
+          if (showFeedback) {
+            showToast(`📍 已進入「${simplifyStopName(chosenStop.stopObj.name_tc)}」(${chosenStop.dist}m)`);
+          }
+        } catch {
+          isDetectingAutoStop = false;
+          autoMatchedStopInfo = null;
+          renderGroupTabs();
+          renderUnifiedRouteCards();
+        }
+      }, () => {
+        isDetectingAutoStop = false;
+        autoMatchedStopInfo = null;
+        renderGroupTabs();
+        renderUnifiedRouteCards();
+      }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 });
+    };
+
+    function sortStationRoutesBySavedThenPrefix(rawRoutes, stopId) {
+      const histStats = lookupHistoricalRouteStats();
+
+      const enriched = rawRoutes.map(item => {
+        const exactIdx = savedRoutes.findIndex(sr =>
+          String(sr.route || '').toUpperCase() === item.route &&
+          sr.stopId === stopId &&
+          sr.dir === item.dir
+        );
+        const routeDirIdx = exactIdx === -1
+          ? savedRoutes.findIndex(sr =>
+              String(sr.route || '').toUpperCase() === item.route &&
+              sr.dir === item.dir
+            )
+          : exactIdx;
+        const routeOnlyIdx = routeDirIdx === -1
+          ? savedRoutes.findIndex(sr =>
+              String(sr.route || '').toUpperCase() === item.route
+            )
+          : routeDirIdx;
+
+        let savedTier = 999;
+        let savedOrderIdx = 9999;
+        let matchedSaved = null;
+
+        if (exactIdx !== -1) {
+          savedTier = 0;
+          savedOrderIdx = exactIdx;
+          matchedSaved = savedRoutes[exactIdx];
+        } else if (routeDirIdx !== -1) {
+          savedTier = 1;
+          savedOrderIdx = routeDirIdx;
+          matchedSaved = savedRoutes[routeDirIdx];
+        } else if (routeOnlyIdx !== -1) {
+          savedTier = 2;
+          savedOrderIdx = routeOnlyIdx;
+          matchedSaved = savedRoutes[routeOnlyIdx];
+        }
+
+        const fare = resolveFareFromRecords(item.route, matchedSaved, histStats, item.dir, item.seq);
+
+        return {
+          ...item,
+          isSaved: savedTier < 999,
+          savedTier,
+          savedOrderIdx,
+          fare
+        };
+      });
+
+      enriched.sort((a, b) => {
+        if (a.isSaved !== b.isSaved) {
+          return a.isSaved ? -1 : 1;
+        }
+        if (a.isSaved && b.isSaved) {
+          if (a.savedTier !== b.savedTier) return a.savedTier - b.savedTier;
+          if (a.savedOrderIdx !== b.savedOrderIdx) return a.savedOrderIdx - b.savedOrderIdx;
+        }
+        if (a.route !== b.route) {
+          return a.route < b.route ? -1 : 1;
+        }
+        return a.dir < b.dir ? -1 : (a.dir > b.dir ? 1 : 0);
+      });
+
+      return enriched;
+    }
+
+    function getDisplayedRoutesWithOriginalIndex() {
+      const targetGroup = getActiveTargetGroup();
+      if (!targetGroup) {
+        return savedRoutes.map((r, idx) => ({ r, idxInView: idx }));
+      }
+
+      const routeMap = {};
+      savedRoutes.forEach(r => { routeMap[getRouteKey(r)] = r; });
+
+      const ordered = [];
+      (targetGroup.routeKeys || []).forEach(k => {
+        if (routeMap[k]) {
+          ordered.push({ r: routeMap[k], idxInView: ordered.length });
+        }
+      });
+      return ordered;
+    }
+
+    window.enterMainSortMode = () => {
+      restoreAutoFilterAfterSort = false;
+      if (activeGroupFilter === 'auto' && autoMatchedStopInfo) {
+        restoreAutoFilterAfterSort = true;
+        activeGroupFilter = 'none';
+        autoMatchedStopInfo = null;
+      }
+
+      const viewList = getDisplayedRoutesWithOriginalIndex();
+      if (viewList.length === 0 && customGroups.length <= 1) {
+        return showToast("⚠️ 目前畫面沒有可排序的路線或組別", true);
+      }
+
+      backupBeforeSort = {
+        list: JSON.parse(JSON.stringify(savedRoutes)),
+        groups: JSON.parse(JSON.stringify(customGroups))
+      };
+      routeDistPreview = {};
+      isMainSortMode = true;
+      document.getElementById('sort-mode-banner').classList.remove('hidden');
+
+      const controls = document.getElementById('main-route-controls');
+      controls.innerHTML = `
+        <button onclick="sortSavedRoutesByGPS()" id="gps-sort-btn" class="text-xs bg-sky-600 hover:bg-sky-500 text-white px-2 py-1 rounded-md font-bold active:scale-95">
+          📍 定位排序
+        </button>
+        <button onclick="finishMainSortMode()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-1 rounded-md font-bold active:scale-95">
+          ✓ 完成
+        </button>
+        <button onclick="cancelMainSortMode()" class="text-xs bg-gray-600 hover:bg-gray-500 text-gray-100 px-2 py-1 rounded-md font-bold active:scale-95">
+          ✕ 取消
+        </button>
+      `;
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+    };
+
+    window.finishMainSortMode = () => {
+      isMainSortMode = false;
+      backupBeforeSort = null;
+      routeDistPreview = {};
+      document.getElementById('sort-mode-banner').classList.add('hidden');
+      restoreDefaultMainControls();
+      if (restoreAutoFilterAfterSort) {
+        restoreAutoFilterAfterSort = false;
+        activeGroupFilter = 'auto';
+        detectAutoBusStop(false);
+        showToast("✅ 已儲存本機排序");
+        return;
+      }
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      showToast("✅ 已儲存本機排序");
+    };
+
+    window.cancelMainSortMode = () => {
+      isMainSortMode = false;
+      routeDistPreview = {};
+      document.getElementById('sort-mode-banner').classList.add('hidden');
+      restoreDefaultMainControls();
+      if (backupBeforeSort) {
+        const { list, groups } = backupBeforeSort;
+        backupBeforeSort = null;
+        saveSettingsLocally(list, groups);
+      }
+      if (restoreAutoFilterAfterSort) {
+        restoreAutoFilterAfterSort = false;
+        activeGroupFilter = 'auto';
+        detectAutoBusStop(false);
+        showToast("已取消排序更改");
+        return;
+      }
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      showToast("已取消排序更改");
+    };
+
+    function restoreDefaultMainControls() {
+      const controls = document.getElementById('main-route-controls');
+      controls.innerHTML = `
+        <button onclick="openGroupManager()" class="text-xs bg-indigo-600/80 hover:bg-indigo-500 px-2.5 py-1 rounded-md text-white font-bold active:scale-95">
+          📁 組別
+        </button>
+        <button onclick="enterMainSortMode()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
+          ⇅ 排序
+        </button>
+        <button onclick="manualRefreshUnifiedView()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
+          🔄
+        </button>
+      `;
+    }
+
+    window.moveRouteInView = (idxInView, direction) => {
+      const targetGroup = getActiveTargetGroup();
+
+      if (targetGroup) {
+        const keys = [...(targetGroup.routeKeys || [])];
+        if (direction === 'top' && idxInView > 0) {
+          const [item] = keys.splice(idxInView, 1);
+          keys.unshift(item);
+        } else if (direction === 'up' && idxInView > 0) {
+          [keys[idxInView - 1], keys[idxInView]] = [keys[idxInView], keys[idxInView - 1]];
+        } else if (direction === 'down' && idxInView < keys.length - 1) {
+          [keys[idxInView + 1], keys[idxInView]] = [keys[idxInView], keys[idxInView + 1]];
+        } else {
+          return;
+        }
+        const updatedGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
+        saveSettingsLocally(savedRoutes, updatedGroups);
+      } else {
+        const updated = [...savedRoutes];
+        if (direction === 'top' && idxInView > 0) {
+          const [item] = updated.splice(idxInView, 1);
+          updated.unshift(item);
+        } else if (direction === 'up' && idxInView > 0) {
+          [updated[idxInView - 1], updated[idxInView]] = [updated[idxInView], updated[idxInView - 1]];
+        } else if (direction === 'down' && idxInView < updated.length - 1) {
+          [updated[idxInView + 1], updated[idxInView]] = [updated[idxInView], updated[idxInView + 1]];
+        } else {
+          return;
+        }
+        saveSettingsLocally(updated, customGroups);
+      }
+    };
+
+    window.sortSavedRoutesByGPS = () => {
+      if (!navigator.geolocation) return showToast("❌ 瀏覽器不支援 GPS 定位", true);
+      const gpsBtn = document.getElementById('gps-sort-btn');
+      if (gpsBtn) gpsBtn.innerText = "📡 定位中...";
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          lastUserCoords = { lat: latitude, lng: longitude };
+          const allStops = await getAllKmbStopsCached();
+          const stopCoordMap = {};
+          allStops.forEach(s => { stopCoordMap[s.stop] = s; });
+
+          const distMap = {};
+          savedRoutes.forEach(r => {
+            const st = stopCoordMap[r.stopId];
+            if (st && st.lat && st.long) {
+              distMap[getRouteKey(r)] = Math.round(getDistanceMeters(latitude, longitude, parseFloat(st.lat), parseFloat(st.long)));
+            }
+          });
+          routeDistPreview = distMap;
+
+          const targetGroup = getActiveTargetGroup();
+          if (targetGroup) {
+            const keys = [...(targetGroup.routeKeys || [])];
+            keys.sort((a, b) => (distMap[a] ?? Infinity) - (distMap[b] ?? Infinity));
+            const updatedGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
+            saveSettingsLocally(savedRoutes, updatedGroups);
+          } else {
+            const sortedList = [...savedRoutes].sort((a, b) => (distMap[getRouteKey(a)] ?? Infinity) - (distMap[getRouteKey(b)] ?? Infinity));
+            saveSettingsLocally(sortedList, customGroups);
+          }
+          showToast("📍 已根據目前位置由近至遠排序");
+        } catch (e) {
+          showToast("❌ 定位排序出錯：" + e.message, true);
+        } finally {
+          if (gpsBtn) gpsBtn.innerText = "📍 定位排序";
+        }
+      }, (err) => {
+        if (gpsBtn) gpsBtn.innerText = "📍 定位排序";
+        showToast("❌ 無法取得定位：" + err.message, true);
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+    };
+
+    function renderUnifiedRouteCards() {
+      const container = document.getElementById('unified-route-list');
+
+      // 模式 A：已選擇「📍 自動定位 (50m)」且進入巴士站 50m 範圍 -> 顯示該站全站路線到站時間
+      if (!isMainSortMode && activeGroupFilter === 'auto' && autoMatchedStopInfo) {
+        const stopId = autoMatchedStopInfo.stopObj.stop;
+        const cleanStop = simplifyStopName(autoMatchedStopInfo.stopObj.name_tc);
+        const sortedStationRoutes = sortStationRoutesBySavedThenPrefix(autoMatchedStopInfo.rawRoutes, stopId);
+
+        if (sortedStationRoutes.length === 0) {
+          container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">「${escapeHtml(cleanStop)}」暫無路線資料</p>`;
+          return;
+        }
+
+        container.innerHTML = sortedStationRoutes.map(item => {
+          const directionDisplay = item.dest
+            ? `往 ${escapeHtml(item.dest)}`
+            : (item.dir === 'I' ? '回程方向' : '去程方向');
+
+          const savedBadge = item.isSaved
+            ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded flex-shrink-0">⭐已存</span>`
+            : '';
+
+          const etaHtml = item.etas.length > 0
+            ? item.etas.map(mins => mins === 0
+                ? `<span class="text-emerald-400 font-bold text-xs">即將到達</span>`
+                : `<span class="text-white font-bold text-sm">${mins}</span><span class="text-[11px] text-gray-400">分</span>`
+              ).join('<span class="text-gray-600 mx-0.5">|</span>')
+            : `<span class="text-xs text-gray-500">${escapeHtml(item.rmk || '暫無班次')}</span>`;
+
+          const actionBtn = item.fare > 0
+            ? `<button onclick="logTripNow('${escapeJs(item.route)}', ${item.fare}, '${escapeJs(cleanStop)}')"
+                class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-2.5 rounded-xl text-right shadow">
+                <div class="text-[10px] text-emerald-100 leading-tight">💳 拍卡記錄</div>
+                <div class="text-sm font-extrabold leading-tight mt-0.5">+$${Number(item.fare).toFixed(1)}</div>
+              </button>`
+            : `<button onclick="openSettingsWithStopPrefill('${escapeJs(stopId)}', '${escapeJs(cleanStop)}', '${escapeJs(item.route)}', '${item.dir}', '${item.seq || ''}', '${escapeJs(item.dest)}')"
+                class="flex-shrink-0 bg-gray-700 hover:bg-gray-600 active:scale-95 transition text-amber-300 px-3 py-2.5 rounded-xl text-right border border-amber-500/30">
+                <div class="text-[10px] leading-tight">📝 填價記帳</div>
+                <div class="text-xs font-bold leading-tight mt-0.5">待定價</div>
+              </button>`;
+
+          return `
+            <div class="bg-gray-900/95 p-3 rounded-xl border ${item.isSaved ? 'border-sky-500/50' : 'border-gray-700/80'} flex justify-between items-center gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="kmb-red text-white font-extrabold px-2 py-0.5 rounded text-sm flex-shrink-0">${escapeHtml(item.route)}</span>
+                  <span class="text-sm text-white font-bold truncate">${directionDisplay}</span>
+                  ${savedBadge}
+                </div>
+                <div class="text-xs text-gray-300 mt-1 truncate">
+                  📍 車站：<span class="text-gray-100 font-medium">${escapeHtml(cleanStop)}</span>
+                </div>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                  <span class="text-[11px] text-gray-400">⏱️ 到站：</span>
+                  ${etaHtml}
+                </div>
+              </div>
+              ${actionBtn}
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      // 模式 B：顯示指定組別路線，或（未選擇組別 / 自動定位未進入 50m 範圍）顯示全部已儲存路線
+      if (savedRoutes.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「定位搜站 / 管理」新增</p>`;
+        return;
+      }
+
+      const displayList = getDisplayedRoutesWithOriginalIndex();
+      if (displayList.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">此組別暫無路線，請點「📁 組別」勾選路線</p>`;
+        return;
+      }
+
+      container.innerHTML = displayList.map(({ r, idxInView }) => {
+        const key = getRouteKey(r);
+        const cacheKey = `${r.route}_${r.stopId}_${r.dir}`;
+        const etaHtml = etaCache[cacheKey] || `<span class="text-xs text-gray-500">點擊刷新查詢</span>`;
+        const cleanStop = simplifyStopName(r.stopName);
+        const destName = r.dest || destCache[cacheKey] || '';
+        const directionDisplay = destName
+          ? `往 ${escapeHtml(destName)}`
+          : (r.dir === 'I' ? '回程方向' : '去程方向');
+
+        const distVal = routeDistPreview[key];
+        const distBadge = (isMainSortMode && distVal !== undefined)
+          ? `<span class="text-[10px] text-sky-400 font-bold ml-1">[${distVal >= 1000 ? (distVal / 1000).toFixed(1) + 'km' : distVal + 'm'}]</span>`
+          : '';
+
+        const actionArea = isMainSortMode ? `
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <button onclick="moveRouteInView(${idxInView}, 'top')" ${idxInView === 0 ? 'disabled' : ''}
+              class="bg-gray-700 disabled:opacity-30 px-2 py-2 rounded-lg text-[11px] font-bold text-amber-300">置頂</button>
+            <button onclick="moveRouteInView(${idxInView}, 'up')" ${idxInView === 0 ? 'disabled' : ''}
+              class="bg-gray-700 disabled:opacity-30 px-2.5 py-2 rounded-lg text-xs font-bold text-white">▲</button>
+            <button onclick="moveRouteInView(${idxInView}, 'down')" ${idxInView === displayList.length - 1 ? 'disabled' : ''}
+              class="bg-gray-700 disabled:opacity-30 px-2.5 py-2 rounded-lg text-xs font-bold text-white">▼</button>
+          </div>
+        ` : `
+          <button onclick="logTripNow('${escapeJs(r.route)}', ${r.fare}, '${escapeJs(cleanStop)}')"
+            class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-2.5 rounded-xl text-right shadow">
+            <div class="text-[10px] text-emerald-100 leading-tight">💳 拍卡記錄</div>
+            <div class="text-sm font-extrabold leading-tight mt-0.5">+$${Number(r.fare).toFixed(1)}</div>
+          </button>
+        `;
+
+        return `
+          <div class="bg-gray-900/95 p-3 rounded-xl border ${isMainSortMode ? 'border-amber-500/50' : 'border-gray-700/80'} flex justify-between items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="kmb-red text-white font-extrabold px-2 py-0.5 rounded text-sm flex-shrink-0">${escapeHtml(r.route)}</span>
+                <span class="text-sm text-white font-bold truncate">${directionDisplay}</span>
+                ${distBadge}
+              </div>
+              <div class="text-xs text-gray-300 mt-1 truncate">
+                📍 上車站：<span class="text-gray-100 font-medium">${escapeHtml(cleanStop)}</span>
+              </div>
+              <div class="mt-1 flex items-baseline gap-1.5">
+                <span class="text-[11px] text-gray-400">⏱️ 到站：</span>
+                ${etaHtml}
+              </div>
+            </div>
+            ${actionArea}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.refreshAllEtas = async () => {
+      if (savedRoutes.length === 0) return;
+
+      await Promise.all(savedRoutes.map(async (r) => {
+        if (!r.stopId) return;
+        const cacheKey = `${r.route}_${r.stopId}_${r.dir}`;
+        try {
+          const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${r.stopId}/${r.route}/1`);
+          const json = await res.json();
+          const now = new Date();
+          const dirRows = (json.data || []).filter(d => d.dir === r.dir);
+
+          if (!r.dest && !destCache[cacheKey]) {
+            const foundDest = dirRows.find(d => d.dest_tc)?.dest_tc;
+            if (foundDest) {
+              destCache[cacheKey] = foundDest;
+            } else {
+              const fallbackDest = await fetchRouteDestTc(r.route, r.dir);
+              if (fallbackDest) destCache[cacheKey] = fallbackDest;
+            }
+          }
+
+          const times = dirRows
+            .filter(d => d.eta)
+            .map(d => Math.max(0, Math.round((new Date(d.eta) - now) / 60000)))
+            .sort((a, b) => a - b)
+            .slice(0, 3)
+            .map(mins => mins === 0
+              ? `<span class="text-emerald-400 font-bold text-xs">即將到達</span>`
+              : `<span class="text-white font-bold text-sm">${mins}</span><span class="text-[11px] text-gray-400">分</span>`
+            );
+
+          etaCache[cacheKey] = times.length
+            ? times.join('<span class="text-gray-600 mx-0.5">|</span>')
+            : `<span class="text-xs text-gray-500">暫無班次</span>`;
+        } catch {
+          etaCache[cacheKey] = `<span class="text-xs text-red-400">查詢失敗</span>`;
+        }
+      }));
+
+      if (!(activeGroupFilter === 'auto' && autoMatchedStopInfo)) {
+        renderUnifiedRouteCards();
+      }
+    };
+
+    setInterval(() => {
+      if (document.visibilityState !== 'visible' || isMainSortMode) return;
+      if (activeGroupFilter === 'auto') {
+        detectAutoBusStop(false);
+      } else {
+        refreshAllEtas();
+      }
+    }, 30000);
+
+    // ==========================================
+    // 8. 自訂組別管理 ＆ 組別排序控制
+    // ==========================================
+    window.openGroupManager = () => {
+      resetGroupForm();
+      renderGroupChecklist([]);
+      renderExistingGroupsList();
+      document.getElementById('group-modal').classList.remove('hidden');
+    };
+
+    window.closeGroupManager = () => {
+      document.getElementById('group-modal').classList.add('hidden');
+    };
+
+    function renderGroupChecklist(selectedKeys = []) {
+      const box = document.getElementById('group-routes-checklist');
+      if (savedRoutes.length === 0) {
+        box.innerHTML = `<p class="text-gray-500">請先在「定位搜站 / 管理」新增巴士路線</p>`;
+        return;
+      }
+      const set = new Set(selectedKeys);
+      box.innerHTML = savedRoutes.map(r => {
+        const key = getRouteKey(r);
+        const dest = r.dest || destCache[key] || '';
+        const destText = dest ? `往 ${escapeHtml(dest)}` : (r.dir === 'I' ? '回程' : '去程');
+        return `
+          <label class="flex items-center gap-2 p-1.5 rounded hover:bg-gray-700/70 cursor-pointer">
+            <input type="checkbox" name="group-route-chk" value="${escapeHtml(key)}" ${set.has(key) ? 'checked' : ''} class="rounded text-indigo-500">
+            <span class="kmb-red text-white font-bold px-1.5 py-0.5 rounded text-[11px]">${escapeHtml(r.route)}</span>
+            <span class="text-gray-200 truncate">${destText} · ${escapeHtml(simplifyStopName(r.stopName))}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    window.resetGroupForm = () => {
+      document.getElementById('edit-group-id').value = '';
+      document.getElementById('group-form-title').innerText = '➕ 新增自訂組別';
+      document.getElementById('group-reset-btn').classList.add('hidden');
+      document.getElementById('group-name-input').value = '';
+      renderGroupChecklist([]);
+    };
+
+    window.editCustomGroup = (groupId) => {
+      const g = customGroups.find(x => x.id === groupId);
+      if (!g) return;
+      document.getElementById('edit-group-id').value = g.id;
+      document.getElementById('group-form-title').innerText = `✏️ 編輯組別：${g.name}`;
+      document.getElementById('group-reset-btn').classList.remove('hidden');
+      document.getElementById('group-name-input').value = g.name;
+      renderGroupChecklist(g.routeKeys || []);
+    };
+
+    window.saveCustomGroup = () => {
+      const name = document.getElementById('group-name-input').value.trim();
+      if (!name) return showToast("⚠️ 請輸入組別名稱", true);
+
+      const checkedKeys = Array.from(document.querySelectorAll('input[name="group-route-chk"]:checked')).map(el => el.value);
+      if (checkedKeys.length === 0) return showToast("⚠️ 請至少勾選一條巴士路線", true);
+
+      const editId = document.getElementById('edit-group-id').value;
+      const existingGroup = editId ? customGroups.find(g => g.id === editId) : null;
+
+      let orderedKeys = checkedKeys;
+      if (existingGroup && Array.isArray(existingGroup.routeKeys)) {
+        const checkedSet = new Set(checkedKeys);
+        const kept = existingGroup.routeKeys.filter(k => checkedSet.has(k));
+        const keptSet = new Set(kept);
+        const added = checkedKeys.filter(k => !keptSet.has(k));
+        orderedKeys = [...kept, ...added];
+      }
+
+      const groupObj = {
+        id: editId || ('grp_' + Date.now()),
+        name,
+        routeKeys: orderedKeys
+      };
+
+      const updatedGroups = editId
+        ? customGroups.map(g => g.id === editId ? groupObj : g)
+        : [...customGroups, groupObj];
+
+      activeGroupFilter = groupObj.id;
+      persistActiveGroupChoice(groupObj.id);
+      saveSettingsLocally(savedRoutes, updatedGroups);
+      resetGroupForm();
+      renderExistingGroupsList();
+      showToast(`💾 已儲存組別「${name}」`);
+    };
+
+    window.moveCustomGroup = (idx, direction) => {
+      const updated = [...customGroups];
+      if (direction === 'top' && idx > 0) {
+        const [item] = updated.splice(idx, 1);
+        updated.unshift(item);
+      } else if (direction === 'up' && idx > 0) {
+        [updated[idx - 1], updated[idx]] = [updated[idx], updated[idx - 1]];
+      } else if (direction === 'down' && idx < updated.length - 1) {
+        [updated[idx + 1], updated[idx]] = [updated[idx], updated[idx + 1]];
+      } else {
+        return;
+      }
+      saveSettingsLocally(savedRoutes, updated);
+      renderExistingGroupsList();
+      showToast("✅ 已更新組別排序");
+    };
+
+    window.deleteCustomGroup = (groupId) => {
+      const updatedGroups = customGroups.filter(g => g.id !== groupId);
+      if (activeGroupFilter === groupId) {
+        activeGroupFilter = 'auto';
+        persistActiveGroupChoice('auto');
+        detectAutoBusStop(false);
+      }
+      if (lastOpenedNamedGroupId === groupId) {
+        lastOpenedNamedGroupId = '';
+        localStorage.removeItem(STORAGE_KEYS.LAST_NAMED_GROUP);
+      }
+      saveSettingsLocally(savedRoutes, updatedGroups);
+      renderExistingGroupsList();
+      showToast("🗑️ 已刪除組別");
+    };
+
+    function renderExistingGroupsList() {
+      const listEl = document.getElementById('existing-groups-list');
+      if (customGroups.length === 0) {
+        listEl.innerHTML = `<p class="text-gray-500">尚未建立任何組別</p>`;
+        return;
+      }
+      listEl.innerHTML = customGroups.map((g, idx) => {
+        return `
+          <div class="bg-gray-900 p-2.5 rounded-xl border border-gray-700 flex justify-between items-center gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-gray-100 flex items-center gap-1.5 flex-wrap">
+                <span class="text-gray-400">${idx + 1}.</span>
+                <span>${escapeHtml(g.name)}</span>
+              </div>
+              <div class="text-[11px] text-gray-400 mt-0.5 pl-4">包含 ${(g.routeKeys || []).length} 條路線</div>
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button onclick="moveCustomGroup(${idx}, 'top')" ${idx === 0 ? 'disabled' : ''}
+                class="bg-gray-800 disabled:opacity-30 px-1.5 py-1 rounded text-[10px] font-bold text-amber-300">置頂</button>
+              <button onclick="moveCustomGroup(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''}
+                class="bg-gray-800 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▲</button>
+              <button onclick="moveCustomGroup(${idx}, 'down')" ${idx === customGroups.length - 1 ? 'disabled' : ''}
+                class="bg-gray-800 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▼</button>
+              <button onclick="editCustomGroup('${escapeJs(g.id)}')" class="bg-gray-800 hover:bg-gray-700 text-sky-300 px-2 py-1 rounded">編輯</button>
+              <button onclick="deleteCustomGroup('${escapeJs(g.id)}')" class="text-red-400 px-1.5 py-1">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 9. GPS 即時定位搜站、直接記賬 & 加入組別儲存路線
+    // ==========================================
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function getAllKmbStopsCached() {
+      const cached = JSON.parse(localStorage.getItem(STOPS_CACHE_KEY) || 'null');
+      if (cached && (Date.now() - cached.ts < 7 * 86400 * 1000) && Array.isArray(cached.data)) {
+        return cached.data;
+      }
+      const res = await fetch('https://data.etabus.gov.hk/v1/transport/kmb/stop');
+      const json = await res.json();
+      const stops = json.data || [];
+      try {
+        localStorage.setItem(STOPS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stops }));
+      } catch { /* 略過 */ }
+      return stops;
+    }
+
+    function populateStep3GroupSelect() {
+      const sel = document.getElementById('new-route-group');
+      if (!sel) return;
+      const prevVal = sel.value;
+      const baseOpt = `<option value="">📁 儲存時加入組別（選填：不加入組別）</option>`;
+      const groupOpts = customGroups.map(g =>
+        `<option value="${escapeHtml(g.id)}">📁 直接加入組別：${escapeHtml(g.name)}</option>`
+      ).join('');
+      sel.innerHTML = baseOpt + groupOpts;
+      if (prevVal && customGroups.some(g => g.id === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function renderNearbyGroupedRoutesList() {
+      const box = document.getElementById('nearby-routes-list');
+      const routeList = Object.values(nearbyGroupedRoutes).sort((a, b) => a.minDist - b.minDist);
+
+      if (routeList.length === 0) {
+        box.innerHTML = `<p class="text-amber-400">附近車站暫無營運中路線，請改用下方手動搜尋。</p>`;
+        return;
+      }
+
+      box.innerHTML = routeList.map(g => {
+        const fareInfo = lookupOfficialFare(g.route, g.dir, g.stops[0]?.seq);
+        const fareTag = fareInfo ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>` : '';
+        return `
+          <button onclick="selectNearbyRoute('${escapeJs(g.key)}')"
+            class="w-full flex justify-between items-center bg-gray-800 hover:bg-gray-700 p-2.5 rounded-lg border border-gray-700 text-left active:scale-98">
+            <div class="min-w-0 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span class="kmb-red text-white font-extrabold px-1.5 py-0.5 rounded">${escapeHtml(g.route)}</span>
+                <span class="text-gray-100 font-medium truncate">往 ${escapeHtml(g.dest)}</span>
+                ${fareTag}
+              </div>
+              <div class="text-[11px] text-gray-400 mt-0.5">
+                附近 ${g.stops.length} 個站 · 最近「${escapeHtml(simplifyStopName(g.stops[0].stopName))}」
+              </div>
+            </div>
+            <span class="text-sky-400 font-bold flex-shrink-0">最近 ${g.minDist}m ➔</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.findNearbyRoutes = () => {
+      const box = document.getElementById('nearby-routes-list');
+      document.getElementById('route-stops-box').classList.add('hidden');
+      currentSelectedNearbyKey = null;
+      isFullStopsExpanded = false;
+
+      if (!navigator.geolocation) {
+        box.innerHTML = `<p class="text-red-400">瀏覽器不支援 GPS 定位</p>`;
+        return;
+      }
+
+      box.innerHTML = `<p class="text-sky-300">📡 正在取得 GPS 座標並彙整 1 公里內九巴路線...</p>`;
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          lastUserCoords = { lat: latitude, lng: longitude };
+          writeJsonStorage(STORAGE_KEYS.LAST_GPS, lastUserCoords);
+
+          const allStops = await getAllKmbStopsCached();
+          const nearbyStops = allStops
+            .map(s => ({
+              ...s,
+              dist: Math.round(getDistanceMeters(latitude, longitude, parseFloat(s.lat), parseFloat(s.long)))
+            }))
+            .filter(s => !isNaN(s.dist) && s.dist <= 1000)
+            .sort((a, b) => a.dist - b.dist)
+            .slice(0, 15);
+
+          if (nearbyStops.length === 0) {
+            box.innerHTML = `<p class="text-amber-400">附近 1 公里內搵唔到九巴站，請改用下方手動搜尋。</p>`;
+            return;
+          }
+
+          const grouped = {};
+          const now = new Date();
+
+          await Promise.all(nearbyStops.map(async (stopObj) => {
+            try {
+              const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${stopObj.stop}`);
+              const json = await res.json();
+              const stopItems = {};
+
+              (json.data || []).forEach(item => {
+                const key = `${item.route}_${item.dir}`;
+                if (!stopItems[key]) {
+                  stopItems[key] = {
+                    route: item.route,
+                    dir: item.dir,
+                    dest: item.dest_tc || '',
+                    seq: item.seq,
+                    stopId: stopObj.stop,
+                    stopName: stopObj.name_tc,
+                    dist: stopObj.dist,
+                    etas: []
+                  };
+                }
+                if (item.eta && stopItems[key].etas.length < 2) {
+                  const mins = Math.max(0, Math.round((new Date(item.eta) - now) / 60000));
+                  stopItems[key].etas.push(mins === 0 ? '即到' : `${mins}分`);
+                }
+              });
+
+              Object.entries(stopItems).forEach(([key, entry]) => {
+                if (!grouped[key]) {
+                  grouped[key] = {
+                    key,
+                    route: entry.route,
+                    dir: entry.dir,
+                    dest: entry.dest,
+                    minDist: entry.dist,
+                    stops: []
+                  };
+                }
+                grouped[key].stops.push(entry);
+                if (entry.dist < grouped[key].minDist) {
+                  grouped[key].minDist = entry.dist;
+                }
+              });
+            } catch { /* 略過 */ }
+          }));
+
+          Object.values(grouped).forEach(g => {
+            g.stops.sort((a, b) => a.dist - b.dist);
+          });
+
+          nearbyGroupedRoutes = grouped;
+          renderNearbyGroupedRoutesList();
+        } catch (e) {
+          box.innerHTML = `<p class="text-red-400">定位彙整失敗：${e.message}</p>`;
+        }
+      }, (err) => {
+        box.innerHTML = `<p class="text-red-400">定位失敗 (${err.message})，請確認已允許瀏覽器存取位置。</p>`;
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+    };
+
+    window.selectNearbyRoute = async (key) => {
+      const group = nearbyGroupedRoutes[key];
+      if (!group) return;
+      currentSelectedNearbyKey = key;
+      isFullStopsExpanded = false;
+      renderStep2Stops();
+      const updated = await ensureRouteStopFaresLoaded(group.route, group.dir);
+      if (updated && currentSelectedNearbyKey === key) {
+        renderStep2Stops();
+        renderNearbyGroupedRoutesList();
+      }
+    };
+
+    window.toggleFullRouteStops = () => {
+      if (!currentSelectedNearbyKey) return;
+      isFullStopsExpanded = !isFullStopsExpanded;
+      renderStep2Stops();
+    };
+
+    async function renderStep2Stops() {
+      const group = nearbyGroupedRoutes[currentSelectedNearbyKey];
+      if (!group) return;
+
+      const box = document.getElementById('route-stops-box');
+      const title = document.getElementById('selected-route-title');
+      const list = document.getElementById('route-stops-list');
+      const toggleBtn = document.getElementById('toggle-full-stops-btn');
+
+      box.classList.remove('hidden');
+      title.innerText = `${group.route} (往 ${group.dest})`;
+      toggleBtn.innerText = isFullStopsExpanded ? '縮合全線車站' : '展開全線車站';
+
+      if (!isFullStopsExpanded) {
+        const renderCollapsed = (etaMap = null) => {
+          list.innerHTML = group.stops.map(s => {
+            const fareInfo = lookupOfficialFare(group.route, group.dir, s.seq);
+            const fareBadge = fareInfo
+              ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>`
+              : `<span class="text-gray-400">待確認</span>`;
+            const liveEtas = (etaMap && s.seq) ? (etaMap[`${group.dir}_${s.seq}`] || s.etas) : s.etas;
+            const etaBadge = liveEtas && liveEtas.length
+              ? `<span class="text-amber-300 font-bold">⏱️ ${liveEtas.join(' / ')}</span>`
+              : `<span class="text-gray-500">暫無班次</span>`;
+            const cleanName = simplifyStopName(s.stopName);
+
+            return `
+              <div class="flex justify-between items-center bg-gray-800 p-2 rounded-lg border border-gray-700 gap-2">
+                <div class="min-w-0">
+                  <div class="text-gray-100 font-medium truncate">
+                    <span class="text-sky-400 font-bold mr-1">[${s.dist}m]</span>${s.seq ? `${s.seq}. ` : ''}${escapeHtml(cleanName)}
+                  </div>
+                  <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
+                    <span>正價：${fareBadge}</span>
+                    <span>${etaBadge}</span>
+                  </div>
+                </div>
+                <button onclick="selectStopAndAutoFill('${escapeJs(s.stopId)}', '${escapeJs(cleanName)}', '${escapeJs(group.route)}', '${group.dir}', '${s.seq || ''}', '${escapeJs(group.dest)}')"
+                  class="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 rounded text-white font-bold flex-shrink-0">
+                  選用
+                </button>
+              </div>
+            `;
+          }).join('');
+        };
+
+        renderCollapsed();
+        const freshEtaMap = await fetchRouteEtaMapBySeq(group.route);
+        if (!isFullStopsExpanded && currentSelectedNearbyKey === group.key) {
+          renderCollapsed(freshEtaMap);
+        }
+      } else {
+        list.innerHTML = `<p class="text-gray-400">正在載入全線車站距離及實時到站時間...</p>`;
+        try {
+          const dirParam = group.dir === 'I' ? 'inbound' : 'outbound';
+          const [stopRes, allStops, etaMap] = await Promise.all([
+            fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${group.route}/${dirParam}/1`).then(r => r.json()),
+            getAllKmbStopsCached(),
+            fetchRouteEtaMapBySeq(group.route),
+            ensureRouteStopFaresLoaded(group.route, group.dir)
+          ]);
+
+          if (!isFullStopsExpanded || currentSelectedNearbyKey !== group.key) return;
+
+          const stopCoordMap = {};
+          allStops.forEach(st => { stopCoordMap[st.stop] = st; });
+
+          const rows = (stopRes.data || []).map(item => {
+            const st = stopCoordMap[item.stop] || {};
+            const cleanName = simplifyStopName(st.name_tc || item.stop);
+            let dist = null;
+            if (lastUserCoords && st.lat && st.long) {
+              dist = Math.round(getDistanceMeters(lastUserCoords.lat, lastUserCoords.lng, parseFloat(st.lat), parseFloat(st.long)));
+            }
+            const fareInfo = lookupOfficialFare(group.route, group.dir, item.seq);
+            const distTag = dist !== null
+              ? `<span class="${dist <= 1000 ? 'text-sky-400 font-bold' : 'text-gray-400'} mr-1">[${dist >= 1000 ? (dist / 1000).toFixed(1) + 'km' : dist + 'm'}]</span>`
+              : '';
+            const fareTag = fareInfo
+              ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>`
+              : `<span class="text-gray-400">待確認</span>`;
+            const etas = etaMap[`${group.dir}_${item.seq}`] || [];
+            const etaTag = etas.length
+              ? `<span class="text-amber-300 font-bold">⏱️ ${etas.join(' / ')}</span>`
+              : `<span class="text-gray-500">暫無班次</span>`;
+
+            return `
+              <div class="flex justify-between items-center bg-gray-800 p-2 rounded-lg border border-gray-700 gap-2">
+                <div class="min-w-0">
+                  <div class="truncate text-gray-100 font-medium">
+                    ${distTag}${item.seq}. ${escapeHtml(cleanName)}
+                  </div>
+                  <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
+                    <span>正價：${fareTag}</span>
+                    <span>${etaTag}</span>
+                  </div>
+                </div>
+                <button onclick="selectStopAndAutoFill('${escapeJs(item.stop)}', '${escapeJs(cleanName)}', '${escapeJs(group.route)}', '${group.dir}', '${item.seq}', '${escapeJs(group.dest)}')"
+                  class="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 rounded text-white font-bold flex-shrink-0">
+                  選用
+                </button>
+              </div>
+            `;
+          });
+
+          list.innerHTML = rows.join('') || `<p class="text-gray-400">暫無車站資料</p>`;
+        } catch {
+          list.innerHTML = `<p class="text-red-400">載入全線車站失敗</p>`;
+        }
+      }
+    }
+
+    window.lookupKmbStopsManual = async () => {
+      const route = document.getElementById('search-route-input').value.trim().toUpperCase();
+      const dir = document.getElementById('search-dir-input').value;
+      const resultBox = document.getElementById('manual-stop-results');
+      if (!route) return;
+
+      resultBox.innerHTML = `<p class="text-gray-400">正在搜尋沿途車站及官方正價...</p>`;
+      try {
+        const dirCode = dir === 'outbound' ? 'O' : 'I';
+        const [res, allStops, etaMap, destTc] = await Promise.all([
+          fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${dir}/1`),
+          getAllKmbStopsCached(),
+          fetchRouteEtaMapBySeq(route),
+          fetchRouteDestTc(route, dirCode),
+          ensureRouteStopFaresLoaded(route, dirCode)
+        ]);
+        const json = await res.json();
+        if (!json.data || json.data.length === 0) {
+          resultBox.innerHTML = `<p class="text-red-400">搵唔到該路線資料</p>`;
+          return;
+        }
+
+        const stopMap = {};
+        allStops.forEach(s => { stopMap[s.stop] = s; });
+
+        const stopsHtml = json.data.map((item) => {
+          const st = stopMap[item.stop] || {};
+          const cleanName = simplifyStopName(st.name_tc || item.stop);
+          const fareInfo = lookupOfficialFare(route, dirCode, item.seq);
+          const fareTag = fareInfo
+            ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>`
+            : `<span class="text-gray-400">待確認</span>`;
+          let distTag = '';
+          if (lastUserCoords && st.lat && st.long) {
+            const d = Math.round(getDistanceMeters(lastUserCoords.lat, lastUserCoords.lng, parseFloat(st.lat), parseFloat(st.long)));
+            distTag = `<span class="text-sky-400 mr-1">[${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}]</span>`;
+          }
+          const etas = etaMap[`${dirCode}_${item.seq}`] || [];
+          const etaTag = etas.length
+            ? `<span class="text-amber-300 font-bold">⏱️ ${etas.join(' / ')}</span>`
+            : `<span class="text-gray-500">暫無班次</span>`;
+
+          return `
+            <div class="flex justify-between items-center bg-gray-800 p-2 rounded border border-gray-700 gap-2">
+              <div class="min-w-0">
+                <div class="truncate text-gray-100 font-medium">${distTag}${item.seq}. ${escapeHtml(cleanName)}</div>
+                <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
+                  <span>正價：${fareTag}</span>
+                  <span>${etaTag}</span>
+                </div>
+              </div>
+              <button onclick="selectStopAndAutoFill('${escapeJs(item.stop)}', '${escapeJs(cleanName)}', '${escapeJs(route)}', '${dirCode}', '${item.seq}', '${escapeJs(destTc)}')" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded text-white font-bold flex-shrink-0">選用</button>
+            </div>
+          `;
+        });
+        resultBox.innerHTML = stopsHtml.join('');
+      } catch {
+        resultBox.innerHTML = `<p class="text-red-400">查詢出錯</p>`;
+      }
+    };
+
+    window.selectStopAndAutoFill = async (stopId, name, route, dir, seq = '', dest = '') => {
+      setStep3DrawerExpanded(true);
+      document.getElementById('new-route').value = route;
+      document.getElementById('new-stop-name').value = simplifyStopName(name);
+      document.getElementById('new-dest-name').value = dest;
+      document.getElementById('new-stop-id').value = stopId;
+      document.getElementById('new-dir').value = dir;
+      document.getElementById('new-stop-seq').value = seq;
+
+      const fareInput = document.getElementById('new-fare');
+      const sourceBadge = document.getElementById('fare-source-badge');
+
+      let official = lookupOfficialFare(route, dir, seq);
+      if (!official) {
+        sourceBadge.className = "text-[10px] text-sky-400";
+        sourceBadge.innerText = "⏳ 正在查詢官方正價...";
+        await ensureRouteStopFaresLoaded(route, dir);
+        official = lookupOfficialFare(route, dir, seq);
+      }
+
+      if (official) {
+        fareInput.value = official.fare.toFixed(1);
+        sourceBadge.className = "text-[10px] text-emerald-400 font-bold";
+        sourceBadge.innerText = `✅ 已自動填入官方${official.type}`;
+        showToast(`✅ 已選取 ${route}（官方正價 $${official.fare.toFixed(1)}）`);
+      } else {
+        const past = [...savedRoutes, ...localTrips].find(x => x.route === route && x.fare);
+        if (past) {
+          fareInput.value = past.fare;
+          sourceBadge.className = "text-[10px] text-amber-400";
+          sourceBadge.innerText = "已帶入歷史紀錄車資";
+        } else {
+          fareInput.value = '';
+          sourceBadge.className = "text-[10px] text-gray-400";
+          sourceBadge.innerText = "查無官方定價，請手動輸入";
+        }
+        showToast(`已選取 ${route} (${simplifyStopName(name)})`);
+      }
+    };
+
+    window.openSettingsWithStopPrefill = (stopId, name, route, dir, seq = '', dest = '') => {
+      populateStep3GroupSelect();
+      setSavedRoutesDrawerExpanded(false);
+      document.getElementById('settings-modal').classList.remove('hidden');
+      initOfficialFares();
+      selectStopAndAutoFill(stopId, name, route, dir, seq, dest);
+    };
+
+    window.autoFillOfficialFareFromInput = async () => {
+      const route = document.getElementById('new-route').value.trim().toUpperCase();
+      const dir = document.getElementById('new-dir').value;
+      const seq = document.getElementById('new-stop-seq').value;
+      if (!route) return;
+
+      let official = lookupOfficialFare(route, dir, seq);
+      if (!official && route.length >= 2) {
+        await ensureRouteStopFaresLoaded(route, dir);
+        official = lookupOfficialFare(route, dir, seq);
+      }
+      const sourceBadge = document.getElementById('fare-source-badge');
+
+      if (official) {
+        document.getElementById('new-fare').value = official.fare.toFixed(1);
+        sourceBadge.className = "text-[10px] text-emerald-400 font-bold";
+        sourceBadge.innerText = `✅ 已自動填入官方${official.type}`;
+      }
+    };
+
+    function resetStep3Form() {
+      document.getElementById('new-route').value = '';
+      document.getElementById('new-fare').value = '';
+      document.getElementById('new-stop-name').value = '';
+      document.getElementById('new-dest-name').value = '';
+      document.getElementById('new-stop-id').value = '';
+      document.getElementById('new-stop-seq').value = '';
+      document.getElementById('new-route-group').value = '';
+      document.getElementById('fare-source-badge').innerText = '';
+    }
+
+    window.logTripDirectlyFromStep3 = () => {
+      const route = document.getElementById('new-route').value.trim().toUpperCase();
+      const fare = parseFloat(document.getElementById('new-fare').value);
+      const stopName = simplifyStopName(document.getElementById('new-stop-name').value.trim());
+
+      if (!route || isNaN(fare)) return showToast("⚠️ 請填寫路線及正價收費", true);
+
+      window.logTripNow(route, fare, stopName, true);
+      resetStep3Form();
+      closeSettings();
+      showToast(`✅ 已直接記賬 ${route} (+$${fare.toFixed(1)})`);
+    };
+
+    window.addCustomRoute = async () => {
+      const route = document.getElementById('new-route').value.trim().toUpperCase();
+      const fare = parseFloat(document.getElementById('new-fare').value);
+      const stopName = simplifyStopName(document.getElementById('new-stop-name').value.trim()) || '自訂車站';
+      let dest = document.getElementById('new-dest-name').value.trim();
+      const stopId = document.getElementById('new-stop-id').value.trim().toUpperCase();
+      const dir = document.getElementById('new-dir').value;
+      const targetGroupId = document.getElementById('new-route-group').value;
+
+      if (!route || isNaN(fare)) return showToast("⚠️ 請填寫路線及正價收費", true);
+
+      if (!dest) {
+        dest = await fetchRouteDestTc(route, dir);
+      }
+
+      const newRouteObj = {
+        id: 'r_' + Date.now(),
+        route,
+        fare,
+        stopName,
+        dest,
+        stopId,
+        dir
+      };
+
+      const updatedRoutes = [...savedRoutes, newRouteObj];
+      let updatedGroups = customGroups;
+      let joinedGroupName = '';
+
+      if (targetGroupId) {
+        updatedGroups = customGroups.map(g => {
+          if (g.id === targetGroupId) {
+            joinedGroupName = g.name;
+            const existingKeys = Array.isArray(g.routeKeys) ? g.routeKeys : [];
+            return { ...g, routeKeys: [...existingKeys, newRouteObj.id] };
+          }
+          return g;
+        });
+      }
+
+      saveSettingsLocally(updatedRoutes, updatedGroups);
+      resetStep3Form();
+
+      showToast(joinedGroupName
+        ? `💾 已儲存路線並加入「${joinedGroupName}」`
+        : "💾 已儲存路線至本機");
+      closeSettings();
+    };
+
+    window.moveSavedRouteGlobal = (idx, direction) => {
+      const updated = [...savedRoutes];
+      if (direction === 'up' && idx > 0) {
+        [updated[idx - 1], updated[idx]] = [updated[idx], updated[idx - 1]];
+      } else if (direction === 'down' && idx < updated.length - 1) {
+        [updated[idx + 1], updated[idx]] = [updated[idx], updated[idx + 1]];
+      } else {
+        return;
+      }
+      saveSettingsLocally(updated, customGroups);
+    };
+
+    function renderManageList() {
+      const manageList = document.getElementById('manage-routes-list');
+      const countPill = document.getElementById('saved-routes-count-pill');
+      if (countPill) countPill.innerText = `${savedRoutes.length} 條`;
+
+      if (savedRoutes.length === 0) {
+        manageList.innerHTML = `<p class="text-gray-500">暫無已儲存路線</p>`;
+        return;
+      }
+      manageList.innerHTML = savedRoutes.map((r, idx) => {
+        const destText = r.dest ? `往 ${escapeHtml(r.dest)}` : (r.dir === 'I' ? '回程' : '去程');
+        const routeKey = getRouteKey(r);
+        const matchedGroups = customGroups.filter(g => Array.isArray(g.routeKeys) && g.routeKeys.includes(routeKey));
+        const groupsHtml = matchedGroups.length > 0
+          ? `<div class="flex items-center gap-1 flex-wrap pl-4 mt-1">${matchedGroups.map(g =>
+              `<span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-1.5 py-0.5 rounded font-medium">📁 ${escapeHtml(g.name)}</span>`
+            ).join('')}</div>`
+          : `<div class="text-[10px] text-gray-500 pl-4 mt-0.5">📁 未加入組別</div>`;
+
+        return `
+          <div class="flex justify-between items-center bg-gray-800/80 p-2 rounded-lg border border-gray-700/80 gap-2">
+            <div class="min-w-0">
+              <div class="truncate">
+                <b class="text-gray-400 mr-1">${idx + 1}.</b>
+                <b>${escapeHtml(r.route)}</b> ${destText} <span class="text-emerald-400">($${r.fare})</span>
+              </div>
+              <div class="text-[11px] text-gray-400 truncate pl-4">上車站：${escapeHtml(simplifyStopName(r.stopName))}</div>
+              ${groupsHtml}
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button onclick="moveSavedRouteGlobal(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''}
+                class="bg-gray-700 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▲</button>
+              <button onclick="moveSavedRouteGlobal(${idx}, 'down')" ${idx === savedRoutes.length - 1 ? 'disabled' : ''}
+                class="bg-gray-700 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▼</button>
+              <button onclick="removeRoute(${idx})" class="text-red-400 px-2 py-1 font-bold">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.removeRoute = (idx) => {
+      const target = savedRoutes[idx];
+      const targetKey = target ? getRouteKey(target) : '';
+      const updatedRoutes = savedRoutes.filter((_, i) => i !== idx);
+      const updatedGroups = customGroups.map(g => ({
+        ...g,
+        routeKeys: (g.routeKeys || []).filter(k => k !== targetKey)
+      }));
+      saveSettingsLocally(updatedRoutes, updatedGroups);
+      showToast("🗑️ 已移除路線");
+    };
+
+    window.openSettings = () => {
+      populateStep3GroupSelect();
+      renderManageList();
+      setStep3DrawerExpanded(false);
+      setSavedRoutesDrawerExpanded(false);
+      document.getElementById('settings-modal').classList.remove('hidden');
+      initOfficialFares();
+      findNearbyRoutes();
+    };
+    window.closeSettings = () => document.getElementById('settings-modal').classList.add('hidden');
+
+    // ==========================================
+    // 10. 單機啟動初始化（若帶 ?octopus=1 則即時執行巴士 $0 或額外交通開支自動記帳）
+    // ==========================================
+    updateCycleHeaderLabels();
+    populateStep3GroupSelect();
+    renderManageList();
+    initOfficialFares();
+    renderGroupTabs();
+    renderUnifiedRouteCards();
+    recalculateAndRenderAll();
+
+    if (activeGroupFilter === 'auto') {
+      detectAutoBusStop(false);
+    } else {
+      refreshAllEtas();
+    }
+
+    if (isOctopusTrigger && !octopusHandled) {
+      octopusHandled = true;
+      handleOctopusBusZeroAutoTap();
+    }
+  </script>
+</body>
+</html>
