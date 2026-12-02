@@ -28,7 +28,24 @@
     </button>
   </header>
 
-  <!-- 延長月票每日提醒橫幅 (週期到期前2日起 / 月尾前2日起每日顯示) -->
+  <!-- 3. 實時落車倒數 / 超時行車計時動態橫幅 -->
+  <div id="live-trip-banner" class="hidden max-w-md mx-auto px-4 pt-3">
+    <div class="bg-gradient-to-r from-sky-950 via-blue-900 to-indigo-950 border border-sky-400 rounded-2xl p-3.5 shadow-xl space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="live-banner-title" class="text-xs font-bold text-sky-300">⏱️ 正在監察落車行程</div>
+          <div id="live-banner-detail" class="text-sm font-extrabold text-white truncate mt-0.5">計算中...</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button onclick="dismissLiveTripTracker()" class="bg-black/40 hover:bg-black/60 text-gray-300 text-xs font-bold px-2.5 py-1.5 rounded-xl">
+            關閉監察
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 延長月票每日提醒橫幅 -->
   <div id="renewal-reminder-banner" class="hidden max-w-md mx-auto px-4 pt-3">
     <div class="bg-gradient-to-r from-red-950 via-rose-900 to-amber-950 border border-amber-400/80 rounded-2xl p-3.5 shadow-xl space-y-2.5">
       <div class="flex items-start justify-between gap-2">
@@ -52,7 +69,7 @@
     </div>
   </div>
 
-  <!-- 八達通自動拍卡確認橫幅 (支援巴士 $0 記帳 ＆ 非 $0 額外交通開支自動入帳) -->
+  <!-- 八達通自動拍卡確認橫幅 -->
   <div id="octopus-banner" class="hidden max-w-md mx-auto px-4 pt-3">
     <div id="octopus-banner-card" class="bg-emerald-900/95 border border-emerald-400 rounded-2xl p-3.5 shadow-xl space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -69,7 +86,6 @@
           </button>
         </div>
       </div>
-      <!-- 同站備選路線快速切換列 -->
       <div id="octopus-alt-routes" class="hidden pt-1.5 border-t border-emerald-700/70 flex items-center gap-1.5 flex-wrap"></div>
     </div>
   </div>
@@ -82,11 +98,16 @@
   <!-- 主內容區 -->
   <main class="px-4 pt-4 max-w-md mx-auto space-y-4">
 
-    <!-- 1. 月票回本進度卡片 (今期累計 + 30/60日週期 + 倒數顯示 + 1/2張月票成本 + 車程紀錄 + 額外交通開支) -->
+    <!-- 1. 月票回本進度卡片 (含 5. 匯出功能) -->
     <section class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700">
       <div class="flex justify-between items-start mb-2 gap-2">
         <div class="min-w-0">
-          <div class="text-xs text-gray-400">今期累計正價車資</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs text-gray-400">今期累計正價車資</div>
+            <button onclick="exportTripsCsv()" class="text-[11px] bg-sky-600/80 hover:bg-sky-500 text-white px-2 py-0.5 rounded font-bold active:scale-95 flex items-center gap-1">
+              <span>📥 匯出CSV</span>
+            </button>
+          </div>
           <div class="flex items-center gap-1.5 flex-wrap mt-1">
             <button onclick="openPassDateModal()" class="text-[11px] bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-0.5 rounded-md font-bold active:scale-95">
               📅 <span id="cycle-range-badge">--/--~--/--</span> (<span id="cycle-days-badge">30</span>日) ✎
@@ -101,7 +122,6 @@
           <span id="status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-400">
             計算中
           </span>
-          <!-- 月票數量 1 或 2 選項 -->
           <div class="mt-1.5 flex items-center justify-end gap-1">
             <span class="text-[11px] text-gray-400">月票：</span>
             <div class="inline-flex bg-gray-900 border border-gray-700 rounded-lg p-0.5">
@@ -121,19 +141,16 @@
         <div id="progress-bar" class="kmb-red h-3.5 rounded-full transition-all duration-500" style="width: 0%"></div>
       </div>
 
-      <!-- 原價回本進度列 -->
       <div class="flex justify-between text-xs text-gray-300 mt-2">
         <span id="diff-text">仲差 $834.0 回本</span>
         <span id="trip-count" class="text-gray-400">共 0 程</span>
       </div>
 
-      <!-- 車費回贈後成本 ($722.67 / $1278.67) 回本進度列 -->
       <div class="flex justify-between text-xs text-sky-300 mt-1 pt-1 border-t border-gray-700/60">
         <span id="rebate-diff-text">回贈後仲差 $722.67 回本</span>
         <span class="text-sky-300/90 font-medium">回贈後成本 $<span id="rebate-cost-display">722.67</span></span>
       </div>
 
-      <!-- 離線待同步提示列 (僅在無網絡暫存時顯示) -->
       <div id="offline-sync-bar" class="hidden mt-2.5 pt-2.5 border-t border-gray-700/80 flex justify-between items-center text-xs">
         <span class="text-amber-400">📡 離線待同步：<b id="pending-count">0</b> 程 ($<span id="pending-fare">0.0</span>)</span>
         <button onclick="flushOfflineTripsToCloud()" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg font-bold">
@@ -141,7 +158,7 @@
         </button>
       </div>
 
-      <!-- 收納於同一卡片內的「今期車程紀錄」（預設縮細） -->
+      <!-- 今期車程紀錄 -->
       <div class="mt-3 pt-3 border-t border-gray-700/80">
         <button onclick="toggleHistoryDrawer()" class="w-full flex justify-between items-center text-left py-0.5">
           <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
@@ -157,7 +174,7 @@
         </div>
       </div>
 
-      <!-- 收納於今期車程紀錄下方的「額外交通開支」（預設縮細） -->
+      <!-- 額外交通開支 -->
       <div class="mt-3 pt-3 border-t border-gray-700/80">
         <button onclick="toggleExtraExpenseDrawer()" class="w-full flex justify-between items-center text-left py-0.5 gap-2">
           <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5 flex-wrap">
@@ -183,7 +200,7 @@
       </div>
     </section>
 
-    <!-- 2. 智能建議路線 (預設縮細 · 僅記錄非儲存路線並按乘搭次數排序) -->
+    <!-- 2. 智能建議路線 -->
     <section id="suggested-section" class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700 hidden">
       <button onclick="toggleSuggestedDrawer()" class="w-full flex justify-between items-center text-left">
         <div class="flex items-center gap-1.5 min-w-0">
@@ -198,16 +215,19 @@
       </div>
     </section>
 
-    <!-- 3. 實時到站 ＆ 一鍵打卡入帳 (50m巴士站自動定位 + 兩大組別 + 小組別列 + 組別/路線排序) -->
+    <!-- 3. 實時到站 ＆ 一鍵打卡入帳 -->
     <section id="unified-route-section" class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700">
-      <div class="flex justify-between items-center mb-2 gap-2">
-        <h2 class="text-base font-bold truncate">⏱️ 實時到站 ＆ 一鍵打卡</h2>
-        <div id="main-route-controls" class="flex items-center gap-1.5 flex-shrink-0">
-          <button onclick="openGroupManager()" class="text-xs bg-indigo-600/80 hover:bg-indigo-500 px-2.5 py-1 rounded-md text-white font-bold active:scale-95">
+      <div class="flex justify-between items-center mb-2 gap-1.5">
+        <h2 class="text-base font-bold truncate">⏱️ 實時到站 ＆ 打卡</h2>
+        <div id="main-route-controls" class="flex items-center gap-1 flex-shrink-0">
+          <button onclick="openTransferManager()" class="text-xs bg-amber-600/90 hover:bg-amber-500 px-2 py-1 rounded-md text-white font-bold active:scale-95">
+            🔀 轉乘
+          </button>
+          <button onclick="openGroupManager()" class="text-xs bg-indigo-600/80 hover:bg-indigo-500 px-2 py-1 rounded-md text-white font-bold active:scale-95">
             📁 組別
           </button>
           <button onclick="enterMainSortMode()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
-            ⇅ 排序
+            ⇅
           </button>
           <button onclick="manualRefreshUnifiedView()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
             🔄
@@ -215,7 +235,7 @@
         </div>
       </div>
 
-      <!-- 排序模式提示列（僅在排序模式顯示） -->
+      <!-- 排序模式提示列 -->
       <div id="sort-mode-banner" class="hidden mb-2 bg-amber-500/15 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-300 font-bold">
         ⇅ 排序模式：點組別旁 ◀ ▶ 調整小組別順序；點路線旁 置頂 / ▲ / ▼ 調整路線順序
       </div>
@@ -223,10 +243,16 @@
       <!-- 大組別切換列：功能組別 / 車站組別 -->
       <div id="macro-group-tabs-bar" class="grid grid-cols-2 gap-2 pb-2 mb-2 border-b border-gray-700/70"></div>
 
-      <!-- 自動定位 (50m) ＆ 小組別選擇列 -->
+      <!-- 自動定位 (50m) ＋ 轉乘組合 ＋ 小組別選擇列 -->
       <div id="group-tabs-bar" class="flex flex-wrap items-center gap-1.5 pb-2 mb-1"></div>
 
-      <!-- 狀態與最後開啟組別提示列 -->
+      <!-- 車站組別自由方向過濾列 -->
+      <div id="station-dir-filter-bar" class="hidden mb-2 bg-teal-950/60 border border-teal-500/40 rounded-xl p-1.5 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-teal-300 font-bold pl-1 flex-shrink-0">🧭 方向過濾：</span>
+        <div id="station-dir-buttons" class="flex items-center gap-1 flex-wrap justify-end"></div>
+      </div>
+
+      <!-- 狀態與提示列 -->
       <div class="flex justify-between items-center mb-2 gap-2">
         <p id="group-auto-hint" class="text-[11px] text-sky-400 truncate"></p>
         <button id="recheck-stop-gps-btn" onclick="detectAutoBusStop(true)" class="hidden flex-shrink-0 text-[10px] bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded font-bold active:scale-95">
@@ -241,9 +267,9 @@
 
   </main>
 
-  <!-- 彈出卡片 1：GPS 定位搜站 & 路線管理 / 直接記賬 Modal -->
+  <!-- 彈出卡片 1：GPS 定位搜站 & 路線管理 / 直接記賬 / 落車預計時間計算 Modal -->
   <div id="settings-modal" onclick="if(event.target===this) closeSettings()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
       
       <div class="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-gray-700 bg-gray-800">
         <div>
@@ -282,27 +308,24 @@
           <div id="route-stops-list" class="max-h-44 overflow-y-auto space-y-1.5 text-xs"></div>
         </div>
 
-        <!-- 備用：手動輸入路線號碼搜尋 (預設縮細) -->
+        <!-- 手動輸入路線號碼搜尋 (含 2. 自由方向標籤切換) -->
         <details class="bg-gray-900/60 p-2.5 rounded-xl border border-gray-700/70 text-xs">
-          <summary class="cursor-pointer text-gray-300 font-bold">🔍 或手動輸入路線號碼搜尋 (含到達時間)</summary>
+          <summary class="cursor-pointer text-gray-300 font-bold">🔍 或手動輸入路線號碼搜尋 (可自訂方向標籤)</summary>
           <div class="mt-2 space-y-2">
-            <div class="flex gap-2">
-              <input id="search-route-input" type="text" placeholder="路線如 63X" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm w-1/2 uppercase">
-              <select id="search-dir-input" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-sm w-1/2">
-                <option value="outbound">去程 (Outbound)</option>
-                <option value="inbound">回程 (Inbound)</option>
-              </select>
+            <div class="flex gap-2 items-center">
+              <input id="search-route-input" type="text" placeholder="路線如 63X" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm flex-1 uppercase font-bold">
+              <input id="search-dir-label-input" type="text" placeholder="方向標籤如 往佐敦 / 屯門" value="往市區" class="bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-bold w-28">
             </div>
             <button onclick="lookupKmbStopsManual()" class="w-full kmb-red py-1.5 rounded-lg text-xs font-bold active:scale-95">搜尋沿途車站及到站時間</button>
             <div id="manual-stop-results" class="max-h-40 overflow-y-auto space-y-1.5"></div>
           </div>
         </details>
 
-        <!-- 步驟 3：確認官方正價 -> 直接記賬 OR 加入組別並儲存路線 (預設縮細) -->
+        <!-- 步驟 3：確認官方正價 -> 直接記賬 OR 加入組別並儲存路線 (含 3. 落車站設定) -->
         <div class="bg-gray-900 p-3 rounded-xl border border-emerald-700/60">
           <button type="button" onclick="toggleStep3Drawer()" class="w-full flex justify-between items-center text-left gap-2">
             <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-bold text-emerald-400">步驟 3：確認官方正價 · 記賬或儲存路線</span>
+              <span class="text-xs font-bold text-emerald-400">步驟 3：確認官方正價 · 設定落車站與記賬</span>
               <span id="fare-source-badge" class="text-[10px] text-gray-400"></span>
             </div>
             <span id="step3-toggle-icon" class="text-xs text-sky-400 font-bold flex-shrink-0">展開 ▼</span>
@@ -313,28 +336,62 @@
               <input id="new-route" type="text" placeholder="路線 (如 63X)" oninput="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm uppercase">
               <input id="new-fare" type="number" step="0.1" placeholder="官方正價 (自動填入)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="new-stop-name" type="text" placeholder="上車站名 (選填)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
-              <input id="new-dest-name" type="text" placeholder="總站方向 (如 佐敦)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <input id="new-stop-id" type="text" placeholder="16位 Stop ID" class="col-span-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
-              <select id="new-dir" onchange="autoFillOfficialFareFromInput()" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-2 text-xs">
-                <option value="O">去程 (O)</option>
-                <option value="I">回程 (I)</option>
-              </select>
+
+            <!-- 落車預計時間 ＆ 車程分鐘計算 -->
+            <div class="bg-gray-800/90 border border-sky-500/40 rounded-xl p-2.5">
+              <button type="button" onclick="toggleRideDurationDrawer()" class="w-full flex justify-between items-center text-left gap-2">
+                <span class="text-xs font-bold text-sky-300 flex items-center gap-1">
+                  <span>⏱️ 選擇上車站與落車站 (自動估算車程及到站時間)</span>
+                </span>
+                <span id="ride-duration-toggle-icon" class="text-[11px] text-sky-400 font-bold flex-shrink-0">加開此頁 ▼</span>
+              </button>
+
+              <div id="ride-duration-drawer-body" class="hidden mt-2.5 pt-2 border-t border-gray-700/80 space-y-2 text-xs">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="text-[11px] text-gray-400">同步最新官方車費 ＆ 沿途各站</span>
+                  <button type="button" onclick="loadRideDurationStops(true)" class="text-[11px] bg-sky-600/80 hover:bg-sky-500 text-white px-2 py-0.5 rounded font-bold active:scale-95">
+                    🔄 載入最新站點
+                  </button>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">1. 上車站：</label>
+                  <select id="ride-board-stop-select" onchange="onRideBoardStopChange()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option value="">請先輸入路線並按「載入最新站點」</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">2. 落車站 (拍卡時將自動計時監察)：</label>
+                  <select id="ride-alight-stop-select" onchange="calculateRideDurationResult()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option value="">請選擇落車站</option>
+                  </select>
+                </div>
+
+                <!-- 計算結果卡片 -->
+                <div id="ride-duration-result-box" class="bg-gray-950/90 border border-emerald-500/40 rounded-lg p-2.5 space-y-1">
+                  <div class="text-[11px] text-gray-400">選擇上車站與落車站後，即時顯示所需分鐘及預計落車時間</div>
+                </div>
+              </div>
             </div>
 
-            <!-- 直接加入小組別選項 -->
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-stop-name" type="text" placeholder="上車站名 (選填)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+              <input id="new-alight-name" type="text" placeholder="落車站名 (選填)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-sky-300">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-dest-name" type="text" placeholder="方向標籤 (如 往佐敦)" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
+              <input id="new-stop-id" type="text" placeholder="16位 Stop ID" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <input id="new-stop-seq" type="hidden" value="">
+            <input id="new-est-mins" type="hidden" value="0">
+
             <div>
               <select id="new-route-group" class="w-full bg-gray-800 border border-indigo-500/40 rounded-lg px-3 py-2 text-xs text-indigo-300 font-medium">
                 <option value="">📁 儲存時加入小組別（選填：不加入組別）</option>
               </select>
             </div>
 
-            <input id="new-stop-seq" type="hidden" value="">
-
-            <!-- 雙功能操作列：直接記賬（免儲存路線）＆ 儲存路線 -->
             <div class="grid grid-cols-2 gap-2 pt-0.5">
               <button onclick="logTripDirectlyFromStep3()" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-xs font-extrabold text-white active:scale-95">
                 💳 立即記賬 (免存路線)
@@ -346,7 +403,7 @@
           </div>
         </div>
 
-        <!-- 已儲存常用路線（含路線所屬組別顯示 · 預設縮細） -->
+        <!-- 已儲存常用路線 -->
         <div class="bg-gray-900 p-3 rounded-xl border border-gray-700">
           <button type="button" onclick="toggleSavedRoutesDrawer()" class="w-full flex justify-between items-center text-left gap-2">
             <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
@@ -449,7 +506,56 @@
     </div>
   </div>
 
-  <!-- 彈出卡片 3：自訂月票購買日 Modal (1張30日 / 2張60日 + 一鍵開啟九巴1933) -->
+  <!-- 彈出卡片 7：1. 多程巴士轉乘組合規劃 ＆ 自訂上落車站與步行緩衝設定 Modal -->
+  <div id="transfer-modal" onclick="if(event.target===this) closeTransferManager()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-gray-700 bg-gray-800">
+        <div>
+          <h3 class="text-base font-bold text-amber-300">🔀 多程巴士轉乘組合設定</h3>
+          <p class="text-[11px] text-gray-400">自訂各程上落車位置，結合全線車站查詢及轉乘步行/紅綠燈時間</p>
+        </div>
+        <button onclick="closeTransferManager()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8 rounded-full text-xl font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- 新增 / 編輯轉乘組合表單 -->
+        <div class="bg-gray-900 p-3.5 rounded-xl border border-amber-500/40 space-y-3">
+          <div class="flex justify-between items-center">
+            <p id="transfer-form-title" class="text-xs font-bold text-amber-300">➕ 新增轉乘組合</p>
+            <button id="transfer-reset-btn" onclick="resetTransferForm()" class="text-[11px] text-gray-400 underline hidden">取消編輯</button>
+          </div>
+          <input type="hidden" id="edit-transfer-id" value="">
+
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">1. 轉乘組合名稱：</label>
+            <input id="transfer-name-input" type="text" placeholder="例如：63X 轉 2 號返屋企、屯門轉車站轉乘" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="text-[11px] text-gray-400">2. 轉乘路程順序（可加多程）：</label>
+              <button type="button" onclick="addTransferLegRow()" class="text-[11px] bg-sky-600/80 hover:bg-sky-500 text-white px-2.5 py-1 rounded-md font-bold active:scale-95">
+                ➕ 加下一程巴士
+              </button>
+            </div>
+            <div id="transfer-legs-editor" class="space-y-2.5"></div>
+          </div>
+
+          <button type="button" onclick="saveTransferCombo()" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-sm font-extrabold text-white active:scale-95">
+            💾 儲存轉乘組合（同步主頁）
+          </button>
+        </div>
+
+        <!-- 已建立的轉乘組合列表 -->
+        <div>
+          <p class="text-xs font-bold text-gray-300 mb-2">已儲存轉乘組合：</p>
+          <div id="existing-transfers-list" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈出卡片 3：自訂月票購買日 Modal -->
   <div id="pass-date-modal" onclick="if(event.target===this) closePassDateModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
@@ -477,7 +583,7 @@
     </div>
   </div>
 
-  <!-- 彈出卡片 4：編輯車程紀錄 Modal (路線、正價車資、上車站、搭車時間) -->
+  <!-- 彈出卡片 4：編輯車程紀錄 Modal (含 4. HH:mm 時間) -->
   <div id="edit-time-modal" onclick="if(event.target===this) closeEditTimeModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-3.5 shadow-2xl max-h-[88vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
@@ -485,7 +591,6 @@
         <button onclick="closeEditTimeModal()" class="text-gray-400 text-2xl font-bold leading-none">&times;</button>
       </div>
 
-      <!-- 快捷套用已儲存常用路線 -->
       <div id="edit-trip-presets-box" class="hidden">
         <label class="block text-[11px] text-gray-400 mb-1.5">⚡ 快捷套用已存路線（自動填入路線、正價及車站）：</label>
         <div id="edit-trip-presets-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
@@ -505,9 +610,15 @@
             <input id="edit-trip-fare" type="number" step="0.1" inputmode="decimal" placeholder="如 16.0" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm font-bold text-emerald-300">
           </div>
         </div>
-        <div>
-          <label class="block text-xs text-gray-400 mb-1">上車站名 (選填)：</label>
-          <input id="edit-trip-stop" type="text" placeholder="例如：天水圍市中心" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-xs text-gray-200">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">上車站名：</label>
+            <input id="edit-trip-stop" type="text" placeholder="例如：天水圍市中心" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-xs text-gray-200">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">落車站名：</label>
+            <input id="edit-trip-alight" type="text" placeholder="例如：佐敦" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-xs text-sky-300">
+          </div>
         </div>
         <div>
           <label class="block text-xs text-gray-400 mb-1">日期與時間 (24小時制 · 香港時間)：</label>
@@ -545,7 +656,6 @@
       <input type="hidden" id="extra-expense-edit-id" value="">
       <input type="hidden" id="extra-expense-edit-source" value="">
 
-      <!-- 快捷交通分類標籤 -->
       <div>
         <label class="block text-[11px] text-gray-400 mb-1.5">快捷點選分類：</label>
         <div class="flex flex-wrap gap-1.5">
@@ -598,7 +708,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // 月票 1 張 / 2 張成本與回贈後成本設定 (2張回贈後成本為 1278.67)
     const PASS_PRICING = {
       1: { cost: 834, rebateCost: 722.67 },
       2: { cost: 1668, rebateCost: 1278.67 }
@@ -610,11 +719,11 @@
     };
 
     const AUTO_STOP_RADIUS_METERS = 50;
-    const OFFLINE_QUEUE_KEY = 'kmb_offline_queue_v2';
+    const OFFLINE_QUEUE_KEY = 'kmb_offline_queue_v3';
     const EXTRA_OFFLINE_QUEUE_KEY = 'kmb_extra_offline_queue_v1';
     const EXTRA_LOCAL_CACHE_KEY = 'kmb_extra_cache_v1';
-    const ROUTES_LOCAL_CACHE_KEY = 'kmb_saved_routes_cache_v2';
-    const TRIPS_LOCAL_CACHE_KEY = 'kmb_trips_cache_v1';
+    const ROUTES_LOCAL_CACHE_KEY = 'kmb_saved_routes_cache_v3';
+    const TRIPS_LOCAL_CACHE_KEY = 'kmb_trips_cache_v2';
     const LAST_GPS_CACHE_KEY = 'kmb_last_gps_v1';
     const PASS_PURCHASE_DATE_KEY = 'kmb_pass_purchase_date_v1';
     const PASS_QUANTITY_KEY = 'kmb_pass_quantity_v1';
@@ -624,15 +733,18 @@
     const LAST_ACTIVE_GROUP_KEY = 'kmb_last_active_group_v1';
     const LAST_OPENED_NAMED_GROUP_KEY = 'kmb_last_opened_named_group_v1';
     const LAST_ACTIVE_MACRO_GROUP_KEY = 'kmb_last_active_macro_group_v1';
+    const ACTIVE_LIVE_TRIP_KEY = 'kmb_active_live_trip_v1';
 
     let savedRoutes = [];
     let customGroups = [];
+    let transferCombos = [];
     let passPurchaseDate = localStorage.getItem(PASS_PURCHASE_DATE_KEY) || '';
     let passQuantity = Number(localStorage.getItem(PASS_QUANTITY_KEY)) === 2 ? 2 : 1;
     let hasLocalGroupPref = localStorage.getItem(LAST_ACTIVE_GROUP_KEY) !== null;
     let activeGroupFilter = localStorage.getItem(LAST_ACTIVE_GROUP_KEY) || 'auto';
     let lastOpenedNamedGroupId = localStorage.getItem(LAST_OPENED_NAMED_GROUP_KEY) || '';
-    let activeMacroGroup = localStorage.getItem(LAST_ACTIVE_MACRO_GROUP_KEY) || ''; // '' | 'function' | 'station'
+    let activeMacroGroup = localStorage.getItem(LAST_ACTIVE_MACRO_GROUP_KEY) || '';
+    let stationDirectionFilter = 'ALL';
     let assignMacroTarget = 'function';
     let autoMatchedStopInfo = null;
     let isDetectingAutoStop = false;
@@ -648,29 +760,32 @@
     let offlineQueue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
     let extraOfflineQueue = JSON.parse(localStorage.getItem(EXTRA_OFFLINE_QUEUE_KEY) || '[]');
     let etaCache = {};
+    let etaMinsCache = {};
     let destCache = {};
     let isMainSortMode = false;
     let restoreAutoFilterAfterSort = false;
 
-    // 所有展開狀態預設為縮細 (false)
     let isHistoryExpanded = false;
     let isExtraExpenseExpanded = false;
     let isSuggestedExpanded = false;
     let isStep3Expanded = false;
     let isSavedRoutesExpanded = false;
+    let isRideDurationExpanded = false;
+    let currentRideDurationStops = [];
 
-    // 定位與選線暫存狀態
     let lastUserCoords = null;
     let nearbyGroupedRoutes = {};
     let currentSelectedNearbyKey = null;
     let isFullStopsExpanded = false;
+    let activeLiveTrip = JSON.parse(localStorage.getItem(ACTIVE_LIVE_TRIP_KEY) || 'null');
+    let liveTripTimerInterval = null;
 
-    // 啟動時立即讀取本機快取
     try {
       const cachedSettings = JSON.parse(localStorage.getItem(ROUTES_LOCAL_CACHE_KEY) || 'null');
       if (cachedSettings) {
         if (Array.isArray(cachedSettings.list)) savedRoutes = cachedSettings.list;
         if (Array.isArray(cachedSettings.groups)) customGroups = normalizeGroupsMacroType(cachedSettings.groups);
+        if (Array.isArray(cachedSettings.transfers)) transferCombos = cachedSettings.transfers;
       }
       const cachedTrips = JSON.parse(localStorage.getItem(TRIPS_LOCAL_CACHE_KEY) || 'null');
       if (Array.isArray(cachedTrips)) cloudTrips = cachedTrips;
@@ -680,10 +795,8 @@
       if (cachedGps && cachedGps.lat && cachedGps.lng) lastUserCoords = cachedGps;
     } catch { /* 略過 */ }
 
-    // 官方車費快取
     let officialFareDB = { routeFares: {}, stopFares: {} };
 
-    // 八達通自動觸發參數解析
     const urlParams = new URLSearchParams(window.location.search);
     const isOctopusTrigger = urlParams.get('octopus') === '1';
     const rawOctopusAmount = urlParams.get('amount');
@@ -695,7 +808,6 @@
       window.history.replaceState({}, '', window.location.pathname);
     }
 
-    // 編輯車程 & 刪除目標
     let editingTripTarget = null;
     let deletingTripTarget = null;
 
@@ -717,17 +829,17 @@
     function persistActiveGroupChoice(filterId) {
       hasLocalGroupPref = true;
       localStorage.setItem(LAST_ACTIVE_GROUP_KEY, filterId);
-      if (filterId && filterId !== 'auto' && filterId !== 'none') {
+      if (filterId && filterId !== 'auto' && filterId !== 'none' && filterId !== 'transfers') {
         lastOpenedNamedGroupId = filterId;
         localStorage.setItem(LAST_OPENED_NAMED_GROUP_KEY, filterId);
       }
       setDoc(doc(db, "settings", "user_routes"), {
         lastActiveGroup: filterId,
-        ...(filterId && filterId !== 'auto' && filterId !== 'none' ? { lastOpenedNamedGroupId: filterId } : {})
+        ...(filterId && filterId !== 'auto' && filterId !== 'none' && filterId !== 'transfers' ? { lastOpenedNamedGroupId: filterId } : {})
       }, { merge: true }).catch(() => {});
     }
 
-    // 統一 24 小時制香港時間格式化工具
+    // 4. 標準化 24 小時制 HH:mm 香港時間工具
     function getHKTimeInfo(dateObj = new Date()) {
       const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Hong_Kong',
@@ -748,18 +860,21 @@
         day: map.day,
         hour,
         minute,
+        hhmm: `${hh}:${mm}`,
         dateStr: `${map.year}-${map.month}-${map.day}`,
+        ddmmStr: `${map.day}/${map.month}`,
         monthStr: `${map.year}-${map.month}`,
         datetimeLocal: `${map.year}-${map.month}-${map.day}T${hh}:${mm}`
       };
     }
 
+    // 4. 全部時間格式改為 dd/mm HH:mm
     function formatHK24DateTime(timestamp) {
       const d = new Date(timestamp);
       const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Hong_Kong',
-        month: 'numeric',
-        day: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
@@ -767,13 +882,21 @@
       }).formatToParts(d);
       const map = {};
       parts.forEach(p => { map[p.type] = p.value; });
+      const dd = String(map.day || '01').padStart(2, '0');
+      const mo = String(map.month || '01').padStart(2, '0');
       const hh = String(parseInt(map.hour || '0', 10) % 24).padStart(2, '0');
       const mm = String(map.minute || '00').padStart(2, '0');
-      return `${map.month}/${map.day} ${hh}:${mm}`;
+      return `${dd}/${mo} ${hh}:${mm}`;
+    }
+
+    function formatClockAfterMinutes(addMinutes = 0) {
+      const target = new Date(Date.now() + Math.max(0, addMinutes) * 60000);
+      const hk = getHKTimeInfo(target);
+      return hk.hhmm;
     }
 
     // ==========================================
-    // 月票 30/60 日週期計算 ＆ 倒數日數 ＆ 延長月票每日提醒 + 一鍵開啟九巴1933
+    // 月票週期計算
     // ==========================================
     function getCycleDaysCount(qty = passQuantity) {
       return qty === 2 ? 60 : 30;
@@ -940,7 +1063,7 @@
       const days = getCycleDaysCount(validQty);
       showToast(`🎫 已切換為 ${validQty} 張月票（${days}日週期 · 成本 $${PASS_PRICING[validQty].cost}）`);
       try {
-        await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, validQty);
+        await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, validQty, transferCombos);
       } catch { /* 背景同步 */ }
     };
 
@@ -999,7 +1122,7 @@
       closePassDateModal();
       showToast(`📅 已更新月票週期：${cycle.rangeText} (${cycle.cycleDays}日)`);
       try {
-        await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, passQuantity);
+        await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, passQuantity, transferCombos);
       } catch { /* 雲端背景同步 */ }
     };
 
@@ -1020,7 +1143,7 @@
     }
 
     function getRouteKey(r) {
-      return r.id || `${r.route}_${r.stopId}_${r.dir}`;
+      return r.id || `${r.route}_${r.stopId}_${r.dir || r.dest}`;
     }
 
     function showToast(msg, isWarning = false) {
@@ -1111,19 +1234,60 @@
       setSavedRoutesDrawerExpanded(!isSavedRoutesExpanded);
     };
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeSettings();
-        closeGroupManager();
-        closePassDateModal();
-        closeEditTimeModal();
-        closeDeleteModal();
-        closeExtraExpenseModal();
+    window.toggleRideDurationDrawer = () => {
+      isRideDurationExpanded = !isRideDurationExpanded;
+      const body = document.getElementById('ride-duration-drawer-body');
+      const icon = document.getElementById('ride-duration-toggle-icon');
+      if (!body || !icon) return;
+      if (isRideDurationExpanded) {
+        body.classList.remove('hidden');
+        icon.innerText = '收起此頁 ▲';
+        loadRideDurationStops(false);
+      } else {
+        body.classList.add('hidden');
+        icon.innerText = '加開此頁 ▼';
       }
-    });
+    };
 
     // ==========================================
-    // 0. 九巴官方正價資料庫引擎 (支援直連 + 跨域代理備援 + 按路線即時抓取各站正價)
+    // 5. 匯出 CSV 功能
+    // ==========================================
+    window.exportTripsCsv = () => {
+      const cycle = computePassCycleInfo();
+      const currentOffline = offlineQueue.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs);
+      const currentCloud = cloudTrips.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs);
+      const allTrips = [...currentOffline, ...currentCloud].sort((a, b) => a.timestamp - b.timestamp);
+
+      if (allTrips.length === 0) {
+        return showToast("⚠️ 今期暫無車程紀錄可供匯出", true);
+      }
+
+      let csvContent = "\uFEFF日期時間,路線,上車站,落車站,車費(HKD),實際行車分鐘,狀態\n";
+      allTrips.forEach(t => {
+        const timeStr = formatHK24DateTime(t.timestamp);
+        const route = `"${String(t.route || '').replace(/"/g, '""')}"`;
+        const stop = `"${String(t.stopName || '').replace(/"/g, '""')}"`;
+        const alight = `"${String(t.alightName || '').replace(/"/g, '""')}"`;
+        const fare = Number(t.fare || 0).toFixed(1);
+        const mins = t.actualMins !== undefined ? t.actualMins : (t.estMins || '');
+        const status = t.source === 'offline' ? '待同步' : '已同步';
+        csvContent += `${timeStr},${route},${stop},${alight},${fare},${mins},${status}\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `KMB_Pass_Trips_${cycle.startYMD}_to_${cycle.endYMD}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("📥 已成功匯出今期車程紀錄 CSV");
+    };
+
+    // ==========================================
+    // 官方定價表引擎
     // ==========================================
     async function fetchWithTimeout(url, timeoutMs = 12000) {
       const controller = new AbortController();
@@ -1166,11 +1330,11 @@
     }
 
     const fetchedRouteStopFareSet = new Set();
-    async function ensureRouteStopFaresLoaded(route, dir = 'O') {
+    async function ensureRouteStopFaresLoaded(route, dir = 'O', forceReload = false) {
       const rNo = String(route || '').trim().toUpperCase();
       if (!rNo) return false;
       const cacheKey = `${rNo}_${dir}`;
-      if (fetchedRouteStopFareSet.has(cacheKey)) return true;
+      if (!forceReload && fetchedRouteStopFareSet.has(cacheKey)) return true;
 
       const bound = dir === 'I' ? '2' : '1';
       const kmbUrl = `https://search.kmb.hk/KMBWebSite/Function/FunctionRequest.ashx?action=getstops&route=${encodeURIComponent(rNo)}&bound=${bound}&serviceType=1`;
@@ -1204,7 +1368,6 @@
 
     window.initOfficialFares = async (forceRefresh = false) => {
       const statusEl = document.getElementById('fare-db-status');
-
       const cachedRoute = JSON.parse(localStorage.getItem(ROUTE_FARES_CACHE_KEY) || 'null');
       const cachedStop = JSON.parse(localStorage.getItem(STOP_FARES_CACHE_KEY) || 'null');
 
@@ -1214,10 +1377,7 @@
       }
 
       if (!forceRefresh && cachedRoute && (Date.now() - cachedRoute.ts < 14 * 86400 * 1000) && Object.keys(cachedRoute.data || {}).length > 0) {
-        const hasStop = Object.keys(officialFareDB.stopFares).length > 0;
-        if (statusEl) {
-          statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(officialFareDB.routeFares).length} 條線${hasStop ? '含分段' : ''})`;
-        }
+        if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(officialFareDB.routeFares).length} 條線)`;
         return;
       }
 
@@ -1238,69 +1398,19 @@
           if (rNo) {
             if (rId) kmbRouteIdMap[rId] = rNo;
             if (!isNaN(fare) && fare > 0) {
-              if (!routeFares[rNo] || fare > routeFares[rNo]) {
-                routeFares[rNo] = fare;
-              }
+              if (!routeFares[rNo] || fare > routeFares[rNo]) routeFares[rNo] = fare;
             }
           }
         });
-
-        if (Object.keys(routeFares).length === 0) throw new Error('路線定價資料為空');
 
         officialFareDB.routeFares = routeFares;
         try {
           localStorage.setItem(ROUTE_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: routeFares }));
         } catch { /* 略過 */ }
-
         if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(routeFares).length} 條線)`;
-        if (Object.keys(nearbyGroupedRoutes).length > 0) renderNearbyGroupedRoutesList();
-        if (currentSelectedNearbyKey) renderStep2Stops();
-        if (activeGroupFilter === 'auto' && autoMatchedStopInfo) renderUnifiedRouteCards();
-        autoFillOfficialFareFromInput();
-
       } catch {
-        const count = Object.keys(officialFareDB.routeFares).length;
-        if (count > 0) {
-          if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${count} 條線 · 支援即時查站價)`;
-        } else {
-          if (statusEl) statusEl.innerText = `🟢 隨選路線即時查詢九巴官方分段正價`;
-        }
-        return;
+        if (statusEl) statusEl.innerText = `🟢 隨選路線即時查詢九巴官方分段正價`;
       }
-
-      try {
-        const rstopRaw = await fetchJsonWithCorsFallback('https://static.data.gov.hk/td/routes-fares-json/RSTOP_BUS.json', 22000);
-        const rstopList = extractArrayFromTDJson(rstopRaw);
-        const stopFares = { ...officialFareDB.stopFares };
-
-        rstopList.forEach(rs => {
-          const rId = String(rs.ROUTE_ID || rs.routeId || '');
-          const rNo = kmbRouteIdMap[rId];
-          if (!rNo) return;
-          const rSeq = String(rs.ROUTE_SEQ || rs.routeSeq || '1');
-          const dir = rSeq === '2' ? 'I' : 'O';
-          const sSeq = String(rs.STOP_SEQ || rs.stopSeq || '');
-          const fare = parseFloat(rs.FULL_FARE ?? rs.fullFare);
-          if (sSeq && !isNaN(fare) && fare > 0) {
-            const key = `${rNo}_${dir}_${sSeq}`;
-            if (!stopFares[key] || fare > stopFares[key]) {
-              stopFares[key] = fare;
-            }
-          }
-        });
-
-        if (Object.keys(stopFares).length > 0) {
-          officialFareDB.stopFares = stopFares;
-          try {
-            localStorage.setItem(STOP_FARES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stopFares }));
-          } catch { /* 略過 */ }
-          if (statusEl) statusEl.innerText = `🟢 官方正價庫已就緒 (${Object.keys(officialFareDB.routeFares).length} 條線含分段)`;
-          if (Object.keys(nearbyGroupedRoutes).length > 0) renderNearbyGroupedRoutesList();
-          if (currentSelectedNearbyKey) renderStep2Stops();
-          if (activeGroupFilter === 'auto' && autoMatchedStopInfo) renderUnifiedRouteCards();
-          autoFillOfficialFareFromInput();
-        }
-      } catch { /* 略過 */ }
     };
 
     function lookupOfficialFare(route, dir = 'O', seq = null) {
@@ -1349,7 +1459,158 @@
     }
 
     // ==========================================
-    // 1. 監聽雲端常用路線、組別、月票購買日、張數與最後開啟組別設定 (同步 Watch & 鎖機捷徑 GPS 座標)
+    // 車程分鐘計算與預計落車時間
+    // ==========================================
+    function estimateBusRideMinutes(boardStop, alightStop, stopSpan) {
+      const span = Math.max(1, Number(stopSpan || 1));
+      if (boardStop && alightStop && boardStop.lat && boardStop.long && alightStop.lat && alightStop.long) {
+        const straightMeters = getDistanceMeters(
+          parseFloat(boardStop.lat), parseFloat(boardStop.long),
+          parseFloat(alightStop.lat), parseFloat(alightStop.long)
+        );
+        const roadMeters = straightMeters * 1.28;
+        const travelMins = (roadMeters / 415) + (span * 0.65);
+        return Math.max(2, Math.round(travelMins));
+      }
+      return Math.max(2, Math.round(span * 2.2));
+    }
+
+    window.loadRideDurationStops = async (forceReload = false) => {
+      const route = document.getElementById('new-route').value.trim().toUpperCase();
+      const dirCode = 'O';
+      const boardSelect = document.getElementById('ride-board-stop-select');
+      const alightSelect = document.getElementById('ride-alight-stop-select');
+      const resultBox = document.getElementById('ride-duration-result-box');
+
+      if (!route) {
+        boardSelect.innerHTML = `<option value="">請先在上方輸入巴士路線（如 63X）</option>`;
+        alightSelect.innerHTML = `<option value="">請先選擇上車站</option>`;
+        resultBox.innerHTML = `<div class="text-[11px] text-amber-300">⚠️ 請先輸入路線號碼，即可載入最新車費及沿途車站</div>`;
+        return;
+      }
+
+      boardSelect.innerHTML = `<option value="">⏳ 正在載入 ${escapeHtml(route)} 最新站點與分段車費...</option>`;
+      alightSelect.innerHTML = `<option value="">載入中...</option>`;
+
+      try {
+        const [stopRes, allStops] = await Promise.all([
+          fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/outbound/1`).then(r => r.json()),
+          getAllKmbStopsCached(),
+          ensureRouteStopFaresLoaded(route, 'O', forceReload)
+        ]);
+
+        const stopCoordMap = {};
+        allStops.forEach(st => { stopCoordMap[st.stop] = st; });
+
+        const rawStops = stopRes.data || [];
+        if (rawStops.length === 0) {
+          boardSelect.innerHTML = `<option value="">查無 ${escapeHtml(route)} 車站資料</option>`;
+          alightSelect.innerHTML = `<option value="">無資料</option>`;
+          return;
+        }
+
+        currentRideDurationStops = rawStops.map((item, index) => {
+          const st = stopCoordMap[item.stop] || {};
+          const seqNum = Number(item.seq || index + 1);
+          const fareObj = lookupOfficialFare(route, 'O', seqNum);
+          return {
+            seq: seqNum,
+            stopId: item.stop,
+            name: simplifyStopName(st.name_tc || item.stop),
+            lat: st.lat ? parseFloat(st.lat) : null,
+            long: st.long ? parseFloat(st.long) : null,
+            fare: fareObj ? fareObj.fare : null
+          };
+        });
+
+        const preselectedStopId = document.getElementById('new-stop-id').value.trim().toUpperCase();
+        let defaultBoardIdx = preselectedStopId ? currentRideDurationStops.findIndex(s => s.stopId === preselectedStopId) : 0;
+        if (defaultBoardIdx === -1) defaultBoardIdx = 0;
+
+        boardSelect.innerHTML = currentRideDurationStops.map((s, idx) => {
+          const fareLabel = s.fare !== null ? ` [$${s.fare.toFixed(1)}]` : '';
+          return `<option value="${idx}" ${idx === defaultBoardIdx ? 'selected' : ''}>${s.seq}. ${escapeHtml(s.name)}${fareLabel}</option>`;
+        }).join('');
+
+        onRideBoardStopChange();
+      } catch {
+        boardSelect.innerHTML = `<option value="">載入站點失敗，請檢查網絡</option>`;
+        alightSelect.innerHTML = `<option value="">載入失敗</option>`;
+      }
+    };
+
+    window.onRideBoardStopChange = () => {
+      const boardSelect = document.getElementById('ride-board-stop-select');
+      const alightSelect = document.getElementById('ride-alight-stop-select');
+      const boardIdx = parseInt(boardSelect.value, 10);
+
+      if (isNaN(boardIdx) || !currentRideDurationStops[boardIdx]) return;
+
+      const boardStop = currentRideDurationStops[boardIdx];
+      document.getElementById('new-stop-name').value = boardStop.name;
+      document.getElementById('new-stop-id').value = boardStop.stopId;
+      document.getElementById('new-stop-seq').value = String(boardStop.seq);
+      if (boardStop.fare !== null) {
+        document.getElementById('new-fare').value = boardStop.fare.toFixed(1);
+        const badge = document.getElementById('fare-source-badge');
+        if (badge) {
+          badge.className = "text-[10px] text-emerald-400 font-bold";
+          badge.innerText = `✅ 最新分段正價 $${boardStop.fare.toFixed(1)}`;
+        }
+      }
+
+      const remainingStops = currentRideDurationStops.slice(boardIdx + 1);
+      if (remainingStops.length === 0) {
+        alightSelect.innerHTML = `<option value="">此站已為終點站</option>`;
+        return;
+      }
+
+      const defaultAlightIdx = currentRideDurationStops.length - 1;
+      alightSelect.innerHTML = remainingStops.map(s => {
+        const realIdx = currentRideDurationStops.findIndex(x => x.seq === s.seq);
+        const span = s.seq - boardStop.seq;
+        const estMins = estimateBusRideMinutes(boardStop, s, span);
+        return `<option value="${realIdx}" ${realIdx === defaultAlightIdx ? 'selected' : ''}>${s.seq}. ${escapeHtml(s.name)} (約 ${estMins} 分鐘)</option>`;
+      }).join('');
+
+      calculateRideDurationResult();
+    };
+
+    window.calculateRideDurationResult = () => {
+      const boardIdx = parseInt(document.getElementById('ride-board-stop-select').value, 10);
+      const alightIdx = parseInt(document.getElementById('ride-alight-stop-select').value, 10);
+      const resultBox = document.getElementById('ride-duration-result-box');
+
+      const boardStop = currentRideDurationStops[boardIdx];
+      const alightStop = currentRideDurationStops[alightIdx];
+      if (!boardStop || !alightStop || alightIdx <= boardIdx) return;
+
+      const span = alightStop.seq - boardStop.seq;
+      const durationMins = estimateBusRideMinutes(boardStop, alightStop, span);
+      const estArrivalClock = formatClockAfterMinutes(durationMins);
+      const latestFareText = boardStop.fare !== null ? `$${boardStop.fare.toFixed(1)}` : '待確認';
+
+      document.getElementById('new-alight-name').value = alightStop.name;
+      document.getElementById('new-est-mins').value = String(durationMins);
+
+      resultBox.innerHTML = `
+        <div class="flex justify-between items-center">
+          <span class="text-gray-300 font-medium">🚌 車程（共 <b>${span}</b> 個站）：</span>
+          <span class="text-amber-300 font-extrabold text-sm">約 ${durationMins} 分鐘</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-gray-300 font-medium">🏁 預計落車時間（若現時上車）：</span>
+          <span class="text-emerald-300 font-extrabold text-sm">約 ${estArrivalClock}</span>
+        </div>
+        <div class="flex justify-between items-center text-[11px] text-gray-400 pt-1 border-t border-gray-800">
+          <span class="truncate">${escapeHtml(boardStop.name)} ➔ ${escapeHtml(alightStop.name)}</span>
+          <span class="text-emerald-400 font-bold flex-shrink-0 ml-2">最新正價 ${latestFareText}</span>
+        </div>
+      `;
+    };
+
+    // ==========================================
+    // 雲端同步與監聽
     // ==========================================
     async function enrichSavedRoutesWithCoords(routesList) {
       if (isEnrichingCoords || !Array.isArray(routesList) || routesList.length === 0) return;
@@ -1386,9 +1647,7 @@
               }
             }
           }
-          if (cleanName && cleanName !== r.stopName) {
-            changed = true;
-          }
+          if (cleanName && cleanName !== r.stopName) changed = true;
           return {
             ...r,
             stopName: cleanName || r.stopName || '',
@@ -1400,9 +1659,9 @@
         if (changed) {
           savedRoutes = enrichedList;
           try {
-            localStorage.setItem(ROUTES_LOCAL_CACHE_KEY, JSON.stringify({ list: savedRoutes, groups: customGroups }));
+            localStorage.setItem(ROUTES_LOCAL_CACHE_KEY, JSON.stringify({ list: savedRoutes, groups: customGroups, transfers: transferCombos }));
           } catch { /* 略過 */ }
-          await syncSettingsToCloud(enrichedList, customGroups, passPurchaseDate, passQuantity);
+          await syncSettingsToCloud(enrichedList, customGroups, passPurchaseDate, passQuantity, transferCombos);
         }
       } catch { /* 略過 */ } finally {
         isEnrichingCoords = false;
@@ -1413,6 +1672,8 @@
       const data = docSnap.exists() ? docSnap.data() : {};
       savedRoutes = Array.isArray(data.list) ? data.list : [];
       customGroups = normalizeGroupsMacroType(data.groups);
+      transferCombos = Array.isArray(data.transfers) ? data.transfers : [];
+
       if (data.passPurchaseDate && data.passPurchaseDate !== passPurchaseDate) {
         passPurchaseDate = data.passPurchaseDate;
         localStorage.setItem(PASS_PURCHASE_DATE_KEY, passPurchaseDate);
@@ -1438,15 +1699,8 @@
         localStorage.setItem(LAST_ACTIVE_MACRO_GROUP_KEY, activeMacroGroup);
       }
 
-      if (activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
-        if (!customGroups.some(g => g.id === activeGroupFilter)) {
-          activeGroupFilter = 'auto';
-          localStorage.setItem(LAST_ACTIVE_GROUP_KEY, 'auto');
-        }
-      }
-
       try {
-        localStorage.setItem(ROUTES_LOCAL_CACHE_KEY, JSON.stringify({ list: savedRoutes, groups: customGroups }));
+        localStorage.setItem(ROUTES_LOCAL_CACHE_KEY, JSON.stringify({ list: savedRoutes, groups: customGroups, transfers: transferCombos }));
       } catch { /* 略過 */ }
 
       enrichSavedRoutesWithCoords(savedRoutes);
@@ -1457,16 +1711,15 @@
       renderUnifiedRouteCards();
       refreshAllEtas();
       recalculateAndRenderAll();
-      if (activeGroupFilter === 'auto') {
-        detectAutoBusStop(false);
-      }
+      if (activeGroupFilter === 'auto') detectAutoBusStop(false);
     });
 
-    async function syncSettingsToCloud(newList = savedRoutes, newGroups = customGroups, newPurchaseDate = passPurchaseDate, newPassQty = passQuantity) {
+    async function syncSettingsToCloud(newList = savedRoutes, newGroups = customGroups, newPurchaseDate = passPurchaseDate, newPassQty = passQuantity, newTransfers = transferCombos) {
       const normalizedGroups = normalizeGroupsMacroType(newGroups);
       const payload = {
         list: newList,
         groups: normalizedGroups,
+        transfers: Array.isArray(newTransfers) ? newTransfers : [],
         lastActiveGroup: activeGroupFilter,
         lastActiveMacroGroup: activeMacroGroup,
         passQuantity: newPassQty
@@ -1476,23 +1729,12 @@
       await setDoc(doc(db, "settings", "user_routes"), payload, { merge: true });
     }
 
-    // ==========================================
-    // 2. 動態監聽今期 30/60 日週期雲端車程紀錄 ＆ 額外交通開支
-    // ==========================================
     function ensureTripsSubscription(forceRestart = false) {
       const cycle = computePassCycleInfo();
       const monthsKey = cycle.months.join(',');
-      if (!forceRestart && unsubscribeTripsListener && unsubscribeExtraListener && subscribedMonthsKey === monthsKey) {
-        return;
-      }
-      if (unsubscribeTripsListener) {
-        unsubscribeTripsListener();
-        unsubscribeTripsListener = null;
-      }
-      if (unsubscribeExtraListener) {
-        unsubscribeExtraListener();
-        unsubscribeExtraListener = null;
-      }
+      if (!forceRestart && unsubscribeTripsListener && unsubscribeExtraListener && subscribedMonthsKey === monthsKey) return;
+      if (unsubscribeTripsListener) { unsubscribeTripsListener(); unsubscribeTripsListener = null; }
+      if (unsubscribeExtraListener) { unsubscribeExtraListener(); unsubscribeExtraListener = null; }
       subscribedMonthsKey = monthsKey;
 
       const qTrips = cycle.months.length === 1
@@ -1509,13 +1751,14 @@
             route: data.route,
             fare: Number(data.fare || 0),
             stopName: data.stopName || '',
+            alightName: data.alightName || '',
+            estMins: Number(data.estMins || 0),
+            actualMins: data.actualMins !== undefined ? Number(data.actualMins) : undefined,
             timestamp: data.createdAt ? data.createdAt.seconds * 1000 : Date.now()
           });
         });
         cloudTrips = list;
-        try {
-          localStorage.setItem(TRIPS_LOCAL_CACHE_KEY, JSON.stringify(list));
-        } catch { /* 略過 */ }
+        try { localStorage.setItem(TRIPS_LOCAL_CACHE_KEY, JSON.stringify(list)); } catch { /* 略過 */ }
         recalculateAndRenderAll();
       });
 
@@ -1537,15 +1780,93 @@
           });
         });
         cloudExtraExpenses = list;
-        try {
-          localStorage.setItem(EXTRA_LOCAL_CACHE_KEY, JSON.stringify(list));
-        } catch { /* 略過 */ }
+        try { localStorage.setItem(EXTRA_LOCAL_CACHE_KEY, JSON.stringify(list)); } catch { /* 略過 */ }
         recalculateAndRenderAll();
       });
     }
 
     // ==========================================
-    // 3. 整合數據並渲染進度卡片（1/2張月票成本 + 車程紀錄 + 額外交通開支）
+    // 3. 實時落車倒數與超時行車計時器引擎
+    // ==========================================
+    function startLiveTripTracker(tripRecord) {
+      activeLiveTrip = tripRecord;
+      localStorage.setItem(ACTIVE_LIVE_TRIP_KEY, JSON.stringify(activeLiveTrip));
+      renderLiveTripBanner();
+      if (liveTripTimerInterval) clearInterval(liveTripTimerInterval);
+
+      liveTripTimerInterval = setInterval(() => {
+        if (!activeLiveTrip) {
+          clearInterval(liveTripTimerInterval);
+          return;
+        }
+        const now = Date.now();
+        const elapsedMins = Math.floor((now - activeLiveTrip.timestamp) / 60000);
+        const estMins = activeLiveTrip.estMins || 10;
+        const remainingMins = estMins - elapsedMins;
+        const bannerTitle = document.getElementById('live-banner-title');
+        const bannerDetail = document.getElementById('live-banner-detail');
+
+        if (!bannerTitle || !bannerDetail) return;
+
+        if (remainingMins > 0) {
+          bannerTitle.innerText = `⏱️ 正在監察 ${activeLiveTrip.route} 行程`;
+          bannerDetail.innerText = `往「${activeLiveTrip.alightName || '落車站'}」 · 預計約 ${remainingMins} 分鐘後到達 (${formatClockAfterMinutes(remainingMins)})`;
+        } else if (remainingMins === 0) {
+          bannerTitle.innerText = `🏁 預計即將到達落車站！`;
+          bannerDetail.innerText = `${activeLiveTrip.route} · 應已到達「${activeLiveTrip.alightName || '落車站'}」`;
+        } else {
+          const overMins = Math.abs(remainingMins);
+          bannerTitle.innerText = `⚠️ 行程延誤 / 正在計時超時`;
+          bannerDetail.innerText = `${activeLiveTrip.route} · 已超時 ${overMins} 分鐘 (總耗時 ${elapsedMins} 分)`;
+        }
+      }, 10000);
+    }
+
+    window.dismissLiveTripTracker = async () => {
+      if (!activeLiveTrip) return;
+      const now = Date.now();
+      const actualMins = Math.max(1, Math.round((now - activeLiveTrip.timestamp) / 60000));
+      
+      // 更新記錄中的實際所需時間
+      if (activeLiveTrip.recordRef) {
+        const { id, source } = activeLiveTrip.recordRef;
+        if (source === 'offline') {
+          offlineQueue = offlineQueue.map(t => t.id === id ? { ...t, actualMins } : t);
+          localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
+        } else {
+          try {
+            await updateDoc(doc(db, "trips", id), { actualMins });
+          } catch { /* 略過 */ }
+        }
+      }
+
+      activeLiveTrip = null;
+      localStorage.removeItem(ACTIVE_LIVE_TRIP_KEY);
+      if (liveTripTimerInterval) clearInterval(liveTripTimerInterval);
+      document.getElementById('live-trip-banner').classList.add('hidden');
+      recalculateAndRenderAll();
+      showToast(`🏁 已到達落車站！總共耗時 ${actualMins} 分鐘並已記錄`);
+    };
+
+    function renderLiveTripBanner() {
+      const banner = document.getElementById('live-trip-banner');
+      if (!activeLiveTrip) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      const bannerTitle = document.getElementById('live-banner-title');
+      const bannerDetail = document.getElementById('live-banner-detail');
+      bannerTitle.innerText = `⏱️ 正在監察 ${activeLiveTrip.route} 行程`;
+      bannerDetail.innerText = `往「${activeLiveTrip.alightName || '落車站'}」 · 預計約 ${activeLiveTrip.estMins || 10} 分鐘後到達`;
+    }
+
+    if (activeLiveTrip) {
+      startLiveTripTracker(activeLiveTrip);
+    }
+
+    // ==========================================
+    // 渲染進度與紀錄
     // ==========================================
     function recalculateAndRenderAll() {
       const cycle = updateCycleHeaderLabels();
@@ -1614,7 +1935,6 @@
         rebateDiffText.className = "text-sky-300";
       }
 
-      // 渲染今期車程紀錄 (24小時制)
       const historyEl = document.getElementById('history-list');
       if (allTrips.length === 0) {
         historyEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">今期暫無搭車紀錄</p>`;
@@ -1625,6 +1945,9 @@
             ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">待同步</span>`
             : `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded">已同步</span>`;
 
+          const alightText = t.alightName ? ` ➔ ${t.alightName}` : '';
+          const durationText = t.actualMins !== undefined ? ` (耗時 ${t.actualMins}分)` : (t.estMins ? ` (預計 ${t.estMins}分)` : '');
+
           return `
             <div class="py-2 flex justify-between items-center gap-2">
               <div class="space-y-0.5 min-w-0">
@@ -1633,11 +1956,11 @@
                   ${statusTag}
                   <span class="text-xs text-gray-300 font-mono">${timeStr}</span>
                 </div>
-                ${t.stopName ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(simplifyStopName(t.stopName))}</div>` : ''}
+                ${t.stopName ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(simplifyStopName(t.stopName))}${escapeHtml(alightText)}${escapeHtml(durationText)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1 flex-shrink-0">
                 <span class="font-bold text-gray-100 mr-1">$${Number(t.fare).toFixed(1)}</span>
-                <button onclick="openEditTimeModal('${escapeJs(t.id)}', '${t.source}', ${t.timestamp}, '${escapeJs(t.route)}', ${t.fare}, '${escapeJs(t.stopName || '')}')"
+                <button onclick="openEditTimeModal('${escapeJs(t.id)}', '${t.source}', ${t.timestamp}, '${escapeJs(t.route)}', ${t.fare}, '${escapeJs(t.stopName || '')}', '${escapeJs(t.alightName || '')}')"
                   class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
                   編輯
                 </button>
@@ -1651,21 +1974,14 @@
         }).join('');
       }
 
-      // 渲染額外交通開支欄與總計
       renderExtraExpensesSection(cycle);
-
       renderSuggestedRoutes(allTrips);
     }
 
     function renderExtraExpensesSection(cycle) {
       const currentExtraOffline = extraOfflineQueue.filter(e => e.timestamp >= cycle.startMs && e.timestamp <= cycle.endMs);
       const currentExtraCloud = cloudExtraExpenses.filter(e => e.timestamp >= cycle.startMs && e.timestamp <= cycle.endMs);
-
-      const allExtras = [
-        ...currentExtraOffline.map(e => ({ ...e, source: 'offline' })),
-        ...currentExtraCloud
-      ].sort((a, b) => b.timestamp - a.timestamp);
-
+      const allExtras = [...currentExtraOffline.map(e => ({ ...e, source: 'offline' })), ...currentExtraCloud].sort((a, b) => b.timestamp - a.timestamp);
       const extraTotal = allExtras.reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
       document.getElementById('extra-expense-count-pill').innerText = `${allExtras.length} 筆`;
@@ -1679,10 +1995,7 @@
 
       listEl.innerHTML = allExtras.map(e => {
         const timeStr = formatHK24DateTime(e.timestamp);
-        const statusTag = e.source === 'offline'
-          ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">待同步</span>`
-          : '';
-
+        const statusTag = e.source === 'offline' ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">待同步</span>` : '';
         return `
           <div class="py-2 flex justify-between items-center gap-2">
             <div class="space-y-0.5 min-w-0">
@@ -1696,13 +2009,9 @@
             <div class="flex items-center gap-1 flex-shrink-0">
               <span class="font-bold text-amber-300 mr-1">$${Number(e.amount).toFixed(1)}</span>
               <button onclick="openExtraExpenseModal('${escapeJs(e.id)}', '${e.source}', '${escapeJs(e.title)}', ${Number(e.amount)}, ${e.timestamp}, '${escapeJs(e.note || '')}')"
-                class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
-                編輯
-              </button>
+                class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-1 rounded text-[11px] font-medium active:scale-95">編輯</button>
               <button onclick="openDeleteModal('extra', '${escapeJs(e.id)}', '${e.source}', '${escapeJs(e.title)}', ${Number(e.amount)}, ${e.timestamp})"
-                class="bg-red-950/70 hover:bg-red-900 text-red-400 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
-                刪除
-              </button>
+                class="bg-red-950/70 hover:bg-red-900 text-red-400 px-2 py-1 rounded text-[11px] font-medium active:scale-95">刪除</button>
             </div>
           </div>
         `;
@@ -1710,13 +2019,14 @@
     }
 
     // ==========================================
-    // 4. 即時雲端記帳 ＆ 額外交通開支新增/更新/離線同步
+    // 記帳與轉乘組合
     // ==========================================
-    async function createInstantTripRecord({ route, fare, stopName = '' }) {
+    async function createInstantTripRecord({ route, fare, stopName = '', alightName = '', estMins = 0 }) {
       const hk = getHKTimeInfo();
       const cleanRoute = String(route || '推算中').toUpperCase();
       const numFare = Number(fare || 0);
       const cleanStop = simplifyStopName(stopName);
+      const cleanAlight = simplifyStopName(alightName);
       const nowMs = Date.now();
 
       try {
@@ -1725,86 +2035,40 @@
           route: cleanRoute,
           fare: numFare,
           stopName: cleanStop,
+          alightName: cleanAlight,
+          estMins: Number(estMins || 0),
           createdAt: Timestamp.fromMillis(nowMs)
         });
-        return { type: 'trip', id: docRef.id, source: 'cloud' };
+        const recRef = { id: docRef.id, source: 'cloud' };
+        if (estMins > 0) {
+          startLiveTripTracker({ route: cleanRoute, alightName: cleanAlight, estMins: Number(estMins), timestamp: nowMs, recordRef: recRef });
+        }
+        return { type: 'trip', ...recRef };
       } catch {
         const offId = 'off_' + nowMs + '_' + Math.random().toString(36).slice(2, 6);
+        const recRef = { id: offId, source: 'offline' };
         const offlineItem = {
           id: offId,
           month: hk.monthStr,
           route: cleanRoute,
           fare: numFare,
           stopName: cleanStop,
+          alightName: cleanAlight,
+          estMins: Number(estMins || 0),
           timestamp: nowMs
         };
         offlineQueue.unshift(offlineItem);
         localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
         recalculateAndRenderAll();
-        return { type: 'trip', id: offId, source: 'offline' };
+        if (estMins > 0) {
+          startLiveTripTracker({ route: cleanRoute, alightName: cleanAlight, estMins: Number(estMins), timestamp: nowMs, recordRef: recRef });
+        }
+        return { type: 'trip', ...recRef };
       }
     }
 
-    async function updateExistingTripRecord(recordRef, { route, fare, stopName }) {
-      if (!recordRef || !recordRef.id) return;
-      const cleanRoute = String(route || '').toUpperCase();
-      const numFare = Number(fare || 0);
-      const cleanStop = simplifyStopName(stopName);
-
-      if (recordRef.source === 'offline') {
-        offlineQueue = offlineQueue.map(t => t.id === recordRef.id ? {
-          ...t,
-          route: cleanRoute,
-          fare: numFare,
-          stopName: cleanStop
-        } : t);
-        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
-        recalculateAndRenderAll();
-      } else {
-        try {
-          await updateDoc(doc(db, "trips", recordRef.id), {
-            route: cleanRoute,
-            fare: numFare,
-            stopName: cleanStop
-          });
-        } catch { /* 略過 */ }
-      }
-    }
-
-    async function createExtraExpenseRecord({ title, amount, note = '', timestamp = Date.now() }) {
-      const hk = getHKTimeInfo(new Date(timestamp));
-      const cleanTitle = String(title || '八達通交通').trim();
-      const numAmount = Number(amount || 0);
-      const cleanNote = String(note || '').trim();
-
-      try {
-        const docRef = await addDoc(collection(db, "extra_expenses"), {
-          month: hk.monthStr,
-          title: cleanTitle,
-          amount: numAmount,
-          note: cleanNote,
-          createdAt: Timestamp.fromMillis(timestamp)
-        });
-        return { type: 'extra', id: docRef.id, source: 'cloud', title: cleanTitle, amount: numAmount, note: cleanNote, timestamp };
-      } catch {
-        const offId = 'ext_off_' + timestamp + '_' + Math.random().toString(36).slice(2, 6);
-        const offlineItem = {
-          id: offId,
-          month: hk.monthStr,
-          title: cleanTitle,
-          amount: numAmount,
-          note: cleanNote,
-          timestamp
-        };
-        extraOfflineQueue.unshift(offlineItem);
-        localStorage.setItem(EXTRA_OFFLINE_QUEUE_KEY, JSON.stringify(extraOfflineQueue));
-        recalculateAndRenderAll();
-        return { type: 'extra', id: offId, source: 'offline', title: cleanTitle, amount: numAmount, note: cleanNote, timestamp };
-      }
-    }
-
-    window.logTripNow = async (route, fare, stopName = '', silentToast = false) => {
-      const rec = await createInstantTripRecord({ route, fare, stopName });
+    window.logTripNow = async (route, fare, stopName = '', alightName = '', estMins = 0, silentToast = false) => {
+      const rec = await createInstantTripRecord({ route, fare, stopName, alightName, estMins });
       if (!silentToast) {
         if (rec.source === 'cloud') {
           showToast(`✅ 已即時入帳 ${route.toUpperCase()} (+$${Number(fare).toFixed(1)})`);
@@ -1813,6 +2077,30 @@
         }
       }
       return rec;
+    };
+
+    window.logTransferComboAll = async (comboId) => {
+      const combo = transferCombos.find(c => c.id === comboId);
+      if (!combo || !Array.isArray(combo.legs) || combo.legs.length === 0) return;
+      let totalAdded = 0;
+      let countAdded = 0;
+      for (const leg of combo.legs) {
+        const rObj = savedRoutes.find(r => getRouteKey(r) === leg.routeKey);
+        if (rObj) {
+          await createInstantTripRecord({
+            route: rObj.route,
+            fare: Number(rObj.fare || 0),
+            stopName: simplifyStopName(rObj.stopName),
+            alightName: simplifyStopName(rObj.alightName || ''),
+            estMins: Number(rObj.estMins || 0)
+          });
+          totalAdded += Number(rObj.fare || 0);
+          countAdded += 1;
+        }
+      }
+      if (countAdded > 0) {
+        showToast(`🔀 已記錄「${combo.name}」共 ${countAdded} 程 (+$${totalAdded.toFixed(1)})`);
+      }
     };
 
     window.flushOfflineTripsToCloud = async () => {
@@ -1825,32 +2113,14 @@
               route: item.route,
               fare: Number(item.fare),
               stopName: item.stopName || '',
+              alightName: item.alightName || '',
+              estMins: Number(item.estMins || 0),
+              ...(item.actualMins !== undefined ? { actualMins: Number(item.actualMins) } : {}),
               createdAt: Timestamp.fromMillis(item.timestamp)
             });
             offlineQueue = offlineQueue.filter(x => x.id !== item.id);
             localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
-          } catch {
-            break;
-          }
-        }
-      }
-
-      if (extraOfflineQueue.length > 0) {
-        const extraSnapshot = [...extraOfflineQueue];
-        for (const item of extraSnapshot) {
-          try {
-            await addDoc(collection(db, "extra_expenses"), {
-              month: item.month,
-              title: item.title,
-              amount: Number(item.amount),
-              note: item.note || '',
-              createdAt: Timestamp.fromMillis(item.timestamp)
-            });
-            extraOfflineQueue = extraOfflineQueue.filter(x => x.id !== item.id);
-            localStorage.setItem(EXTRA_OFFLINE_QUEUE_KEY, JSON.stringify(extraOfflineQueue));
-          } catch {
-            break;
-          }
+          } catch { break; }
         }
       }
       recalculateAndRenderAll();
@@ -1859,397 +2129,17 @@
     window.addEventListener('online', flushOfflineTripsToCloud);
 
     // ==========================================
-    // 5. 八達通拍卡自動分流引擎：
-    //    - 巴士 + $0 -> 今期車程紀錄 (自動推算路線及官方正價)
-    //    - 非 $0 (金額 > 0) -> 自動加入「額外交通開支」及總計
+    // 編輯車程紀錄 Modal
     // ==========================================
-    function checkOctopusPayload() {
-      const cleanedAmt = rawOctopusAmount !== null
-        ? String(rawOctopusAmount).replace(/[^0-9.-]/g, '')
-        : '';
-      const parsedAmt = cleanedAmt !== '' ? parseFloat(cleanedAmt) : 0;
-      const isZeroFare = !isNaN(parsedAmt) && parsedAmt === 0;
-      const isPaidFare = !isNaN(parsedAmt) && parsedAmt > 0;
-      const isBusMerchant = rawOctopusMerchant === '' || /巴士|九巴|龍運|城巴|新巴|kmb|lwb|ctb|bus|octopus|八達通|交通/i.test(rawOctopusMerchant);
-      return { isBusMerchant, isZeroFare, isPaidFare, parsedAmt };
-    }
-
-    function lookupHistoricalRouteStats() {
-      const currentHour = getHKTimeInfo().hour;
-      const allHist = [...offlineQueue, ...cloudTrips];
-      const byRoute = {};
-
-      allHist.forEach(t => {
-        const rNo = String(t.route || '').trim().toUpperCase();
-        if (!rNo || rNo === '推算中') return;
-        if (!byRoute[rNo]) {
-          byRoute[rNo] = { route: rNo, fare: Number(t.fare || 0), stopName: t.stopName || '', totalCount: 0, hourMatchCount: 0, latest: 0 };
-        }
-        byRoute[rNo].totalCount += 1;
-        const tHour = getHKTimeInfo(new Date(t.timestamp)).hour;
-        const diffH = Math.min(Math.abs(currentHour - tHour), 24 - Math.abs(currentHour - tHour));
-        if (diffH <= 2) byRoute[rNo].hourMatchCount += 1;
-        if (t.timestamp >= byRoute[rNo].latest) {
-          byRoute[rNo].latest = t.timestamp;
-          if (Number(t.fare) > 0) byRoute[rNo].fare = Number(t.fare);
-          if (t.stopName) byRoute[rNo].stopName = t.stopName;
-        }
-      });
-
-      return byRoute;
-    }
-
-    function resolveFareFromRecords(routeNo, matchedSavedItem, histStatsMap, dir = 'O', seq = null) {
-      if (matchedSavedItem && Number(matchedSavedItem.fare) > 0) {
-        return Number(matchedSavedItem.fare);
-      }
-      const cleanR = String(routeNo || '').toUpperCase();
-      const official = lookupOfficialFare(cleanR, dir, seq);
-      if (official && Number(official.fare) > 0) {
-        return Number(official.fare);
-      }
-      if (histStatsMap[cleanR] && Number(histStatsMap[cleanR].fare) > 0) {
-        return Number(histStatsMap[cleanR].fare);
-      }
-      return 0;
-    }
-
-    async function handleOctopusBusZeroAutoTap() {
-      const { isBusMerchant, isZeroFare, isPaidFare, parsedAmt } = checkOctopusPayload();
-
-      const banner = document.getElementById('octopus-banner');
-      const cardEl = document.getElementById('octopus-banner-card');
-      const titleEl = document.getElementById('octopus-banner-title');
-      const detailEl = document.getElementById('octopus-banner-detail');
-      const altBox = document.getElementById('octopus-alt-routes');
-      const editExtraBtn = document.getElementById('octopus-edit-extra-btn');
-
-      if (isPaidFare) {
-        const merchantTitle = rawOctopusMerchant || '八達通交通';
-        const extraRec = await createExtraExpenseRecord({
-          title: merchantTitle,
-          amount: parsedAmt,
-          note: '八達通自動拍卡'
-        });
-        lastOctopusRecord = extraRec;
-
-        banner.classList.remove('hidden');
-        cardEl.className = 'bg-amber-950/95 border border-amber-400 rounded-2xl p-3.5 shadow-xl space-y-2';
-        titleEl.className = 'text-xs font-bold text-amber-300';
-        titleEl.innerText = '💳 八達通額外交通開支已自動入帳';
-        detailEl.innerText = `${merchantTitle} +$${parsedAmt.toFixed(1)}`;
-        altBox.classList.add('hidden');
-        editExtraBtn.classList.remove('hidden');
-        return;
-      }
-
-      if (!isBusMerchant || !isZeroFare) {
-        banner.classList.remove('hidden');
-        titleEl.innerText = '⚠️ 八達通拍卡已略過（非巴士 $0）';
-        detailEl.innerText = `收到商戶：「${rawOctopusMerchant || '無'}」｜金額：「${rawOctopusAmount || '0'}」`;
-        editExtraBtn.classList.add('hidden');
-        return;
-      }
-
-      banner.classList.remove('hidden');
-      cardEl.className = 'bg-emerald-900/95 border border-emerald-400 rounded-2xl p-3.5 shadow-xl space-y-2';
-      titleEl.className = 'text-xs font-bold text-emerald-300';
-      titleEl.innerText = '🐙 八達通巴士 $0 已即時入帳';
-      detailEl.innerText = '⏳ 正在根據定位、附近車站及儲存紀錄推算路線...';
-      altBox.classList.add('hidden');
-      editExtraBtn.classList.add('hidden');
-
-      const histStats = lookupHistoricalRouteStats();
-      const initialGuess = savedRoutes[0] || null;
-      const instantRec = await createInstantTripRecord({
-        route: initialGuess ? initialGuess.route : '推算中',
-        fare: initialGuess ? Number(initialGuess.fare) : 0,
-        stopName: initialGuess ? `${simplifyStopName(initialGuess.stopName)} (推算中)` : '定位推算中...'
-      });
-      lastOctopusRecord = instantRec;
-
-      let userCoords = null;
-      try {
-        const pos = await new Promise((resolve, reject) => {
-          if (!navigator.geolocation) return reject(new Error('No GPS'));
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true, timeout: 4500, maximumAge: 20000
-          });
-        });
-        userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        lastUserCoords = userCoords;
-        try {
-          localStorage.setItem(LAST_GPS_CACHE_KEY, JSON.stringify(userCoords));
-        } catch { /* 略過 */ }
-      } catch {
-        userCoords = lastUserCoords;
-      }
-
-      let candidates = [];
-
-      try {
-        const allStops = await getAllKmbStopsCached();
-        const stopCoordMap = {};
-        allStops.forEach(s => { stopCoordMap[s.stop] = s; });
-
-        const activeArrivingRoutesAtStop = new Set();
-        let nearbyStops = [];
-        if (userCoords) {
-          nearbyStops = allStops
-            .map(s => ({
-              ...s,
-              dist: Math.round(getDistanceMeters(userCoords.lat, userCoords.lng, parseFloat(s.lat), parseFloat(s.long)))
-            }))
-            .filter(s => !isNaN(s.dist) && s.dist <= 400)
-            .sort((a, b) => a.dist - b.dist)
-            .slice(0, 4);
-
-          const now = new Date();
-          await Promise.all(nearbyStops.map(async (st) => {
-            try {
-              const ctrl = new AbortController();
-              const t = setTimeout(() => ctrl.abort(), 2500);
-              const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${st.stop}`, { signal: ctrl.signal });
-              clearTimeout(t);
-              const json = await res.json();
-              (json.data || []).forEach(item => {
-                if (item.eta) {
-                  const mins = Math.round((new Date(item.eta) - now) / 60000);
-                  if (mins >= -1 && mins <= 3) {
-                    activeArrivingRoutesAtStop.add(`${item.route}_${st.stop}`);
-                    activeArrivingRoutesAtStop.add(item.route);
-                  }
-                }
-              });
-            } catch { /* 略過超時 */ }
-          }));
-        }
-
-        savedRoutes.forEach(r => {
-          const rNo = String(r.route || '').toUpperCase();
-          const st = stopCoordMap[r.stopId];
-          const latVal = (typeof r.lat === 'number' && !isNaN(r.lat)) ? r.lat : (st && st.lat ? parseFloat(st.lat) : NaN);
-          const lngVal = (typeof r.long === 'number' && !isNaN(r.long)) ? r.long : (st && st.long ? parseFloat(st.long) : NaN);
-          const dist = (userCoords && !isNaN(latVal) && !isNaN(lngVal))
-            ? Math.round(getDistanceMeters(userCoords.lat, userCoords.lng, latVal, lngVal))
-            : Infinity;
-
-          let score = 0;
-          let reason = '';
-
-          if (dist <= 50) { score += 130; reason = `📍距站 ${dist}m`; }
-          else if (dist <= 150) { score += 95; reason = `📍距站 ${dist}m`; }
-          else if (dist <= 300) { score += 65; reason = `📍距站 ${dist}m`; }
-          else if (dist <= 600) { score += 30; reason = `📍距站 ${dist}m`; }
-
-          if (activeArrivingRoutesAtStop.has(`${rNo}_${r.stopId}`) || (dist <= 300 && activeArrivingRoutesAtStop.has(rNo))) {
-            score += 30;
-          }
-
-          const h = histStats[rNo];
-          if (h) {
-            score += Math.min(40, h.hourMatchCount * 8);
-            score += Math.min(20, h.totalCount * 2);
-            if (!reason && h.hourMatchCount > 0) reason = '🕒常搭時段';
-          }
-
-          if (!reason) reason = '⭐常用儲存路線';
-
-          candidates.push({
-            route: rNo,
-            fare: resolveFareFromRecords(rNo, r, histStats, r.dir),
-            stopName: simplifyStopName(r.stopName),
-            dist,
-            score,
-            reason
-          });
-        });
-
-        if (nearbyStops.length > 0) {
-          const existingSavedNos = new Set(savedRoutes.map(x => String(x.route || '').toUpperCase()));
-          nearbyStops.filter(st => st.dist <= 150).forEach(st => {
-            Object.values(histStats).forEach(h => {
-              if (!existingSavedNos.has(h.route) && activeArrivingRoutesAtStop.has(h.route)) {
-                candidates.push({
-                  route: h.route,
-                  fare: resolveFareFromRecords(h.route, null, histStats),
-                  stopName: simplifyStopName(st.name_tc || h.stopName),
-                  dist: st.dist,
-                  score: 70 + Math.min(30, h.hourMatchCount * 8) + Math.min(15, h.totalCount * 2),
-                  reason: `📍附近站(${st.dist}m)＋歷史紀錄`
-                });
-              }
-            });
-          });
-        }
-      } catch { /* 若離線無車站表則直接依歷史紀錄與常用路線排序 */ }
-
-      if (candidates.length === 0) {
-        const histSorted = Object.values(histStats).sort((a, b) => (b.hourMatchCount - a.hourMatchCount) || (b.totalCount - a.totalCount));
-        if (histSorted.length > 0) {
-          const topH = histSorted[0];
-          candidates.push({
-            route: topH.route,
-            fare: topH.fare,
-            stopName: simplifyStopName(topH.stopName),
-            dist: Infinity,
-            score: 10,
-            reason: '🕒歷史乘搭推算'
-          });
-        }
-      }
-
-      candidates.sort((a, b) => (b.score - a.score) || (a.dist - b.dist));
-
-      if (candidates.length === 0) {
-        detailEl.innerText = '已建立 $0 紀錄，請先儲存至少一條常用路線';
-        return;
-      }
-
-      const best = candidates[0];
-
-      await updateExistingTripRecord(lastOctopusRecord, {
-        route: best.route,
-        fare: best.fare,
-        stopName: best.stopName
-      });
-
-      titleEl.innerText = `🐙 八達通巴士 $0 自動入帳（${best.reason}）`;
-      detailEl.innerText = `${best.route}${best.stopName ? `（${best.stopName}）` : ''} +$${Number(best.fare).toFixed(1)}`;
-
-      const alts = candidates.slice(1, 4).filter(c => c.route !== best.route || c.stopName !== best.stopName);
-      if (alts.length > 0) {
-        altBox.classList.remove('hidden');
-        altBox.innerHTML = `<span class="text-[10px] text-emerald-300 flex-shrink-0">改選：</span>` + alts.map(a => `
-          <button onclick="switchOctopusInferredRoute('${escapeJs(a.route)}', ${a.fare}, '${escapeJs(a.stopName)}')"
-            class="flex-shrink-0 bg-black/45 hover:bg-black/70 border border-emerald-500/40 text-white text-[11px] font-bold px-2 py-1 rounded-lg active:scale-95">
-            ${escapeHtml(a.route)} $${Number(a.fare).toFixed(1)}
-          </button>
-        `).join('');
-      }
-    }
-
-    window.editLastOctopusExtraExpense = () => {
-      if (!lastOctopusRecord || lastOctopusRecord.type !== 'extra') return;
-      openExtraExpenseModal(
-        lastOctopusRecord.id,
-        lastOctopusRecord.source,
-        lastOctopusRecord.title,
-        lastOctopusRecord.amount,
-        lastOctopusRecord.timestamp,
-        lastOctopusRecord.note || ''
-      );
-    };
-
-    window.switchOctopusInferredRoute = async (route, fare, stopName) => {
-      if (!lastOctopusRecord || lastOctopusRecord.type !== 'trip') return;
-      await updateExistingTripRecord(lastOctopusRecord, { route, fare, stopName });
-      document.getElementById('octopus-banner-title').innerText = '🐙 八達通巴士 $0 已更正路線';
-      document.getElementById('octopus-banner-detail').innerText = `${route}${stopName ? `（${stopName}）` : ''} +$${Number(fare).toFixed(1)}`;
-      showToast(`✅ 已更正為 ${route} (+$${Number(fare).toFixed(1)})`);
-    };
-
-    window.undoOctopusAutoTrip = async () => {
-      document.getElementById('octopus-banner').classList.add('hidden');
-      if (lastOctopusRecord) {
-        const target = lastOctopusRecord;
-        lastOctopusRecord = null;
-        if (target.type === 'extra') {
-          if (target.source === 'offline') {
-            extraOfflineQueue = extraOfflineQueue.filter(e => e.id !== target.id);
-            localStorage.setItem(EXTRA_OFFLINE_QUEUE_KEY, JSON.stringify(extraOfflineQueue));
-            recalculateAndRenderAll();
-          } else {
-            await deleteDoc(doc(db, "extra_expenses", target.id));
-          }
-          showToast("🗑️ 已撤銷剛才的八達通額外開支");
-        } else {
-          if (target.source === 'offline') {
-            offlineQueue = offlineQueue.filter(t => t.id !== target.id);
-            localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
-            recalculateAndRenderAll();
-          } else {
-            await deleteDoc(doc(db, "trips", target.id));
-          }
-          showToast("🗑️ 已撤銷剛才的八達通自動紀錄");
-        }
-      }
-    };
-
-    // ==========================================
-    // 6. 編輯車程紀錄（路線、正價車資、上車站、搭車時間）、刪除確認 ＆ 額外交通開支視窗
-    // ==========================================
-    window.openEditTimeModal = (id, source, timestamp, route, fare, stopName = '') => {
+    window.openEditTimeModal = (id, source, timestamp, route, fare, stopName = '', alightName = '') => {
       editingTripTarget = { id, source };
       const hk = getHKTimeInfo(new Date(timestamp));
       document.getElementById('edit-trip-route').value = String(route || '').toUpperCase();
       document.getElementById('edit-trip-fare').value = Number(fare || 0).toFixed(1);
       document.getElementById('edit-trip-stop').value = simplifyStopName(stopName);
+      document.getElementById('edit-trip-alight').value = simplifyStopName(alightName);
       document.getElementById('edit-trip-datetime').value = hk.datetimeLocal;
-      const hintEl = document.getElementById('edit-trip-fare-hint');
-      if (hintEl) hintEl.innerText = '';
-
-      const presetsBox = document.getElementById('edit-trip-presets-box');
-      const presetsList = document.getElementById('edit-trip-presets-list');
-      if (savedRoutes.length > 0 && presetsBox && presetsList) {
-        presetsBox.classList.remove('hidden');
-        presetsList.innerHTML = savedRoutes.map((r, idx) => `
-          <button type="button" onclick="applySavedRouteToEditTrip(${idx})"
-            class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2 py-1 rounded-lg font-medium flex items-center gap-1 active:scale-95">
-            <span class="kmb-red text-white font-bold px-1 rounded text-[10px]">${escapeHtml(r.route)}</span>
-            <span class="text-emerald-300 font-bold">$${Number(r.fare).toFixed(1)}</span>
-            <span class="text-[10px] text-gray-400 truncate max-w-[70px]">${escapeHtml(simplifyStopName(r.stopName))}</span>
-          </button>
-        `).join('');
-      } else if (presetsBox) {
-        presetsBox.classList.add('hidden');
-      }
-
       document.getElementById('edit-time-modal').classList.remove('hidden');
-    };
-
-    window.applySavedRouteToEditTrip = (idx) => {
-      const r = savedRoutes[idx];
-      if (!r) return;
-      document.getElementById('edit-trip-route').value = String(r.route || '').toUpperCase();
-      document.getElementById('edit-trip-fare').value = Number(r.fare || 0).toFixed(1);
-      document.getElementById('edit-trip-stop').value = simplifyStopName(r.stopName || '');
-      const hintEl = document.getElementById('edit-trip-fare-hint');
-      if (hintEl) hintEl.innerText = '已套用常用價';
-    };
-
-    window.autoFillEditTripFare = async () => {
-      const route = document.getElementById('edit-trip-route').value.trim().toUpperCase();
-      const hintEl = document.getElementById('edit-trip-fare-hint');
-      if (!route) {
-        if (hintEl) hintEl.innerText = '';
-        return;
-      }
-
-      const matchedSaved = savedRoutes.find(r => String(r.route || '').trim().toUpperCase() === route);
-      if (matchedSaved && Number(matchedSaved.fare) > 0) {
-        document.getElementById('edit-trip-fare').value = Number(matchedSaved.fare).toFixed(1);
-        const stopInput = document.getElementById('edit-trip-stop');
-        if (!stopInput.value.trim() || stopInput.value.trim() === '鎖機自動入帳' || stopInput.value.trim() === '八達通巴士') {
-          stopInput.value = simplifyStopName(matchedSaved.stopName || '');
-        }
-        if (hintEl) hintEl.innerText = '已帶入常用線正價';
-        return;
-      }
-
-      let official = lookupOfficialFare(route, 'O');
-      if (!official && route.length >= 2) {
-        await ensureRouteStopFaresLoaded(route, 'O');
-        if (document.getElementById('edit-trip-route').value.trim().toUpperCase() !== route) return;
-        official = lookupOfficialFare(route, 'O');
-      }
-
-      if (official && Number(official.fare) > 0) {
-        document.getElementById('edit-trip-fare').value = Number(official.fare).toFixed(1);
-        if (hintEl) hintEl.innerText = `官方${official.type}`;
-      } else {
-        if (hintEl) hintEl.innerText = '';
-      }
     };
 
     window.closeEditTimeModal = () => {
@@ -2262,35 +2152,25 @@
       const route = document.getElementById('edit-trip-route').value.trim().toUpperCase();
       const fare = parseFloat(document.getElementById('edit-trip-fare').value);
       const stopName = simplifyStopName(document.getElementById('edit-trip-stop').value.trim());
+      const alightName = simplifyStopName(document.getElementById('edit-trip-alight').value.trim());
       const val = document.getElementById('edit-trip-datetime').value;
 
-      if (!route) return showToast("⚠️ 請輸入巴士路線號碼", true);
-      if (isNaN(fare) || fare < 0) return showToast("⚠️ 請輸入有效的正價車資", true);
-      if (!val) return showToast("⚠️ 請選擇有效的日期與時間", true);
+      if (!route) return showToast("⚠️ 請輸入路線", true);
+      if (isNaN(fare) || fare < 0) return showToast("⚠️ 請輸入有效車資", true);
+      if (!val) return showToast("⚠️ 請選擇日期與時間", true);
 
       const newTimestamp = new Date(`${val}:00+08:00`).getTime();
-      if (isNaN(newTimestamp)) return showToast("⚠️ 時間格式不正確", true);
-
       const newHK = getHKTimeInfo(new Date(newTimestamp));
       const { id, source } = editingTripTarget;
 
       try {
         if (source === 'offline') {
-          offlineQueue = offlineQueue.map(t => t.id === id ? {
-            ...t,
-            route,
-            fare,
-            stopName,
-            timestamp: newTimestamp,
-            month: newHK.monthStr
-          } : t);
+          offlineQueue = offlineQueue.map(t => t.id === id ? { ...t, route, fare, stopName, alightName, timestamp: newTimestamp, month: newHK.monthStr } : t);
           localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
           recalculateAndRenderAll();
         } else {
           await updateDoc(doc(db, "trips", id), {
-            route,
-            fare,
-            stopName,
+            route, fare, stopName, alightName,
             createdAt: Timestamp.fromMillis(newTimestamp),
             month: newHK.monthStr
           });
@@ -2305,8 +2185,7 @@
     window.openDeleteModal = (kind, id, source, title, fare, timestamp) => {
       deletingTripTarget = { kind, id, source };
       const timeStr = formatHK24DateTime(timestamp);
-      const label = kind === 'extra' ? '開支項目' : '路線';
-      document.getElementById('delete-trip-summary').innerText = `${label}：${title}（$${Number(fare).toFixed(1)}）｜時間：${timeStr}`;
+      document.getElementById('delete-trip-summary').innerText = `路線：${title}（$${Number(fare).toFixed(1)}）｜時間：${timeStr}`;
       document.getElementById('delete-confirm-modal').classList.remove('hidden');
     };
 
@@ -2317,29 +2196,16 @@
 
     window.confirmDeleteTrip = async () => {
       if (!deletingTripTarget) return;
-      const { kind, id, source } = deletingTripTarget;
+      const { id, source } = deletingTripTarget;
       try {
-        if (kind === 'extra') {
-          if (source === 'offline') {
-            extraOfflineQueue = extraOfflineQueue.filter(e => e.id !== id);
-            localStorage.setItem(EXTRA_OFFLINE_QUEUE_KEY, JSON.stringify(extraOfflineQueue));
-            recalculateAndRenderAll();
-            showToast("🗑️ 已刪除離線開支紀錄");
-          } else {
-            await deleteDoc(doc(db, "extra_expenses", id));
-            showToast("🗑️ 已刪除額外交通開支");
-          }
+        if (source === 'offline') {
+          offlineQueue = offlineQueue.filter(t => t.id !== id);
+          localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
+          recalculateAndRenderAll();
         } else {
-          if (source === 'offline') {
-            offlineQueue = offlineQueue.filter(t => t.id !== id);
-            localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
-            recalculateAndRenderAll();
-            showToast("🗑️ 已刪除離線暫存紀錄");
-          } else {
-            await deleteDoc(doc(db, "trips", id));
-            showToast("🗑️ 已刪除紀錄");
-          }
+          await deleteDoc(doc(db, "trips", id));
         }
+        showToast("🗑️ 已刪除紀錄");
       } catch (e) {
         showToast("❌ 刪除失敗：" + e.message, true);
       } finally {
@@ -2347,126 +2213,38 @@
       }
     };
 
-    // 額外交通開支 新增 / 編輯 Modal 控制
-    window.openExtraExpenseModal = (id = '', source = '', title = '', amount = '', timestamp = Date.now(), note = '') => {
-      const isEdit = Boolean(id);
-      document.getElementById('extra-expense-modal-title').innerText = isEdit ? '✏️ 編輯額外交通開支' : '💳 新增額外交通開支';
-      document.getElementById('extra-expense-edit-id').value = id;
-      document.getElementById('extra-expense-edit-source').value = source;
-      document.getElementById('extra-expense-title-input').value = title;
-      document.getElementById('extra-expense-amount-input').value = amount !== '' ? Number(amount).toFixed(1) : '';
-      document.getElementById('extra-expense-note-input').value = note;
-
-      const hk = getHKTimeInfo(new Date(timestamp || Date.now()));
-      document.getElementById('extra-expense-datetime-input').value = hk.datetimeLocal;
-      document.getElementById('extra-expense-modal').classList.remove('hidden');
-    };
-
-    window.closeExtraExpenseModal = () => {
-      document.getElementById('extra-expense-modal').classList.add('hidden');
-    };
-
-    window.fillExtraExpensePreset = (label) => {
-      document.getElementById('extra-expense-title-input').value = label;
-      document.getElementById('extra-expense-amount-input').focus();
-    };
-
-    window.saveExtraExpenseModal = async () => {
-      const editId = document.getElementById('extra-expense-edit-id').value;
-      const editSource = document.getElementById('extra-expense-edit-source').value;
-      const title = document.getElementById('extra-expense-title-input').value.trim();
-      const amount = parseFloat(document.getElementById('extra-expense-amount-input').value);
-      const dtVal = document.getElementById('extra-expense-datetime-input').value;
-      const note = document.getElementById('extra-expense-note-input').value.trim();
-
-      if (!title) return showToast("⚠️ 請輸入交通工具或項目名稱", true);
-      if (isNaN(amount) || amount <= 0) return showToast("⚠️ 請輸入大於 0 的金額", true);
-
-      const newTimestamp = dtVal ? new Date(`${dtVal}:00+08:00`).getTime() : Date.now();
-      if (isNaN(newTimestamp)) return showToast("⚠️ 日期時間格式不正確", true);
-      const newHK = getHKTimeInfo(new Date(newTimestamp));
-
-      try {
-        if (editId) {
-          if (editSource === 'offline') {
-            extraOfflineQueue = extraOfflineQueue.map(e => e.id === editId ? {
-              ...e,
-              title,
-              amount,
-              note,
-              timestamp: newTimestamp,
-              month: newHK.monthStr
-            } : e);
-            localStorage.setItem(EXTRA_OFFLINE_QUEUE_KEY, JSON.stringify(extraOfflineQueue));
-            recalculateAndRenderAll();
-          } else {
-            await updateDoc(doc(db, "extra_expenses", editId), {
-              title,
-              amount,
-              note,
-              createdAt: Timestamp.fromMillis(newTimestamp),
-              month: newHK.monthStr
-            });
-          }
-          if (lastOctopusRecord && lastOctopusRecord.type === 'extra' && lastOctopusRecord.id === editId) {
-            lastOctopusRecord = { ...lastOctopusRecord, title, amount, note, timestamp: newTimestamp };
-            document.getElementById('octopus-banner-detail').innerText = `${title} +$${amount.toFixed(1)}`;
-          }
-          showToast(`✅ 已更新開支：${title} ($${amount.toFixed(1)})`);
-        } else {
-          await createExtraExpenseRecord({ title, amount, note, timestamp: newTimestamp });
-          showToast(`💳 已新增額外開支：${title} (+$${amount.toFixed(1)})`);
-        }
-        closeExtraExpenseModal();
-      } catch (e) {
-        showToast("❌ 儲存開支失敗：" + e.message, true);
-      }
-    };
-
     // ==========================================
-    // 7. 智能建議路線（預設縮細 · 僅記錄非儲存路線並按乘搭次數排序）
+    // 智能建議路線
     // ==========================================
     function renderSuggestedRoutes(allTrips = null) {
       const section = document.getElementById('suggested-section');
       const listEl = document.getElementById('suggested-list');
       const countPill = document.getElementById('suggested-count-pill');
-
       const cycle = computePassCycleInfo();
-      const tripsSource = allTrips || [
-        ...offlineQueue.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs).map(t => ({ ...t, source: 'offline' })),
-        ...cloudTrips.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs)
-      ];
+      const tripsSource = allTrips || [...offlineQueue.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs), ...cloudTrips.filter(t => t.timestamp >= cycle.startMs && t.timestamp <= cycle.endMs)];
 
       if (tripsSource.length === 0) {
         section.classList.add('hidden');
         return;
       }
 
-      const savedRouteNumbers = new Set(
-        savedRoutes.map(r => String(r.route || '').trim().toUpperCase()).filter(Boolean)
-      );
-
+      const savedRouteNumbers = new Set(savedRoutes.map(r => String(r.route || '').trim().toUpperCase()).filter(Boolean));
       const stats = {};
       tripsSource.forEach(t => {
         const cleanRoute = String(t.route || '').trim().toUpperCase();
         if (!cleanRoute || cleanRoute === '推算中' || savedRouteNumbers.has(cleanRoute)) return;
-
-        if (!stats[cleanRoute]) {
-          stats[cleanRoute] = { route: cleanRoute, fare: t.fare, stopName: t.stopName, count: 0, latest: 0 };
-        }
+        if (!stats[cleanRoute]) stats[cleanRoute] = { route: cleanRoute, fare: t.fare, stopName: t.stopName, alightName: t.alightName, estMins: t.estMins, count: 0, latest: 0 };
         stats[cleanRoute].count += 1;
-
         if (t.timestamp >= stats[cleanRoute].latest) {
           stats[cleanRoute].latest = t.timestamp;
           stats[cleanRoute].fare = t.fare;
           if (t.stopName) stats[cleanRoute].stopName = t.stopName;
+          if (t.alightName) stats[cleanRoute].alightName = t.alightName;
+          if (t.estMins) stats[cleanRoute].estMins = t.estMins;
         }
       });
 
-      const topRoutes = Object.values(stats)
-        .sort((a, b) => (b.count - a.count) || (b.latest - a.latest))
-        .slice(0, 6);
-
+      const topRoutes = Object.values(stats).sort((a, b) => b.count - a.count).slice(0, 6);
       if (topRoutes.length === 0) {
         section.classList.add('hidden');
         return;
@@ -2477,7 +2255,7 @@
       applySuggestedDrawerUI();
 
       listEl.innerHTML = topRoutes.map(r => `
-        <button onclick="logTripNow('${escapeJs(r.route)}', ${r.fare}, '${escapeJs(r.stopName)}')"
+        <button onclick="logTripNow('${escapeJs(r.route)}', ${r.fare}, '${escapeJs(r.stopName)}', '${escapeJs(r.alightName || '')}', ${Number(r.estMins || 0)})"
           class="flex-shrink-0 bg-gray-900 hover:bg-gray-700 border border-amber-500/40 rounded-xl px-3 py-2 text-left active:scale-95 transition">
           <div class="flex items-center gap-1.5">
             <span class="kmb-red text-white font-extrabold text-xs px-1.5 py-0.5 rounded">${escapeHtml(r.route)}</span>
@@ -2490,10 +2268,10 @@
     }
 
     // ==========================================
-    // 8. 巴士站 50m 自動定位、大組別(功能/車站)＋小組別篩選、排序 ＆ 最後開啟組別
+    // 分組與UI渲染
     // ==========================================
     function getActiveTargetGroup() {
-      if (activeGroupFilter && activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
+      if (activeGroupFilter && activeGroupFilter !== 'auto' && activeGroupFilter !== 'none' && activeGroupFilter !== 'transfers') {
         return customGroups.find(g => g.id === activeGroupFilter) || null;
       }
       return null;
@@ -2502,10 +2280,8 @@
     function renderMacroGroupTabs() {
       const macroBar = document.getElementById('macro-group-tabs-bar');
       if (!macroBar) return;
-
       const funcCount = customGroups.filter(g => (g.macroType || 'function') === 'function').length;
       const stationCount = customGroups.filter(g => g.macroType === 'station').length;
-
       const isFuncActive = activeMacroGroup === 'function';
       const isStationActive = activeMacroGroup === 'station';
 
@@ -2524,40 +2300,61 @@
     }
 
     window.selectMacroGroup = (macroId) => {
-      if (activeMacroGroup === macroId) {
-        persistActiveMacroChoice('');
-      } else {
-        persistActiveMacroChoice(macroId);
-        // 若目前選取的小組別不屬於該大組別，自動切換為該大組別第一個小組別（或取消選取）
-        const currentSub = getActiveTargetGroup();
-        if (currentSub && (currentSub.macroType || 'function') !== macroId) {
-          const firstInMacro = customGroups.find(g => (g.macroType || 'function') === macroId);
-          if (firstInMacro) {
-            activeGroupFilter = firstInMacro.id;
-            autoMatchedStopInfo = null;
-            persistActiveGroupChoice(firstInMacro.id);
-          } else {
-            activeGroupFilter = 'none';
-            autoMatchedStopInfo = null;
-            persistActiveGroupChoice('none');
-          }
-        }
-      }
+      stationDirectionFilter = 'ALL';
+      if (activeMacroGroup === macroId) persistActiveMacroChoice('');
+      else persistActiveMacroChoice(macroId);
       renderGroupTabs();
       renderUnifiedRouteCards();
       refreshAllEtas();
     };
 
+    function renderStationDirectionBar() {
+      const dirBar = document.getElementById('station-dir-filter-bar');
+      const btnBox = document.getElementById('station-dir-buttons');
+      if (!dirBar || !btnBox) return;
+
+      const tg = getActiveTargetGroup();
+      const isStationContext = !isMainSortMode && (activeMacroGroup === 'station' || (tg && tg.macroType === 'station'));
+      if (!isStationContext) {
+        dirBar.classList.add('hidden');
+        return;
+      }
+      dirBar.classList.remove('hidden');
+
+      let candidateRoutes = savedRoutes;
+      if (tg) {
+        const keySet = new Set(tg.routeKeys || []);
+        candidateRoutes = savedRoutes.filter(r => keySet.has(getRouteKey(r)));
+      }
+      const allDests = [...new Set(candidateRoutes.map(r => r.dest).filter(Boolean))];
+      const opts = [{ id: 'ALL', label: '全方向' }, ...allDests.map(d => ({ id: d, label: d }))];
+
+      btnBox.innerHTML = opts.map(o => {
+        const active = stationDirectionFilter === o.id;
+        return `
+          <button type="button" onclick="setStationDirectionFilter('${escapeJs(o.id)}')"
+            class="px-2 py-0.5 rounded-md text-[11px] font-bold transition ${active ? 'bg-teal-600 text-white shadow' : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
+            ${escapeHtml(o.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.setStationDirectionFilter = (dirVal) => {
+      stationDirectionFilter = dirVal;
+      renderStationDirectionBar();
+      renderUnifiedRouteCards();
+    };
+
     function renderGroupTabs() {
       renderMacroGroupTabs();
+      renderStationDirectionBar();
 
       const bar = document.getElementById('group-tabs-bar');
       const hint = document.getElementById('group-auto-hint');
       const recheckBtn = document.getElementById('recheck-stop-gps-btn');
-
       const pills = [];
 
-      // 1. 自動定位按鈕（50m 範圍）
       const isAuto = activeGroupFilter === 'auto';
       pills.push(`
         <button data-tab-id="auto" onclick="selectGroupFilter('auto')"
@@ -2566,18 +2363,22 @@
         </button>
       `);
 
-      // 2. 依大組別篩選後的小組別按鈕（保留原始 customGroups index 以便正確排序）
-      const visibleGroupsWithGlobalIdx = customGroups
-        .map((g, globalIdx) => ({ g, globalIdx }))
-        .filter(({ g }) => !activeMacroGroup || (g.macroType || 'function') === activeMacroGroup);
+      if (transferCombos.length > 0) {
+        const isTransferTab = activeGroupFilter === 'transfers';
+        pills.push(`
+          <button data-tab-id="transfers" onclick="selectGroupFilter('transfers')"
+            class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isTransferTab ? 'bg-amber-600 text-white ring-2 ring-amber-400/60 shadow' : 'bg-gray-900 text-amber-300 border border-amber-500/40 hover:bg-gray-800'}">
+            🔀 轉乘組合 (${transferCombos.length})
+          </button>
+        `);
+      }
 
-      visibleGroupsWithGlobalIdx.forEach(({ g, globalIdx }) => {
+      customGroups.forEach((g, globalIdx) => {
+        if (activeMacroGroup && (g.macroType || 'function') !== activeMacroGroup) return;
         const isSelected = activeGroupFilter === g.id;
         const isStation = g.macroType === 'station';
         const macroIcon = !activeMacroGroup ? (isStation ? '🚏' : '📂') : '';
-        const activeColorClass = isStation
-          ? 'bg-teal-600 text-white ring-2 ring-teal-400/60 shadow'
-          : 'bg-indigo-600 text-white ring-2 ring-indigo-400/60 shadow';
+        const activeColorClass = isStation ? 'bg-teal-600 text-white ring-2 ring-teal-400/60 shadow' : 'bg-indigo-600 text-white ring-2 ring-indigo-400/60 shadow';
 
         if (isMainSortMode) {
           pills.push(`
@@ -2598,84 +2399,23 @@
         }
       });
 
-      if (visibleGroupsWithGlobalIdx.length === 0) {
-        const emptyLabel = activeMacroGroup
-          ? `➕ 新增${MACRO_GROUP_META[activeMacroGroup].label}`
-          : '➕ 新增組別';
-        pills.push(`
-          <button onclick="openGroupManager('${activeMacroGroup || 'function'}')" class="text-[11px] bg-gray-900 hover:bg-gray-700 text-indigo-300 border border-indigo-500/40 px-2.5 py-1 rounded-full">
-            ${emptyLabel}
-          </button>
-        `);
-      }
-
       bar.innerHTML = pills.join('');
 
-      const lastNamedGroup = lastOpenedNamedGroupId
-        ? customGroups.find(g => g.id === lastOpenedNamedGroupId)
-        : null;
-      const macroTag = activeMacroGroup ? `【${MACRO_GROUP_META[activeMacroGroup].label}】` : '';
-
-      if (activeGroupFilter === 'auto') {
+      if (activeGroupFilter === 'transfers') {
+        recheckBtn.classList.add('hidden');
+        hint.innerText = `🔀 多程轉乘組合 · 支援自訂上落車站與步行緩衝計算`;
+      } else if (activeGroupFilter === 'auto') {
         recheckBtn.classList.remove('hidden');
-        if (isDetectingAutoStop && !autoMatchedStopInfo) {
-          hint.innerText = `📡 正在偵測 50m 範圍內巴士站...`;
-        } else if (autoMatchedStopInfo) {
-          const stopTitle = simplifyStopName(autoMatchedStopInfo.stopObj.name_tc);
-          hint.innerText = `📍 已進入「${stopTitle}」(${autoMatchedStopInfo.dist}m / 50m內) · 全站 ${autoMatchedStopInfo.rawRoutes.length} 條線`;
-        } else {
-          hint.innerText = `📍 自動定位（未進入 50m 範圍 · 顯示全部已存路線）`;
-        }
+        hint.innerText = autoMatchedStopInfo ? `📍 已進入「${simplifyStopName(autoMatchedStopInfo.stopObj.name_tc)}」(${autoMatchedStopInfo.dist}m)` : `📍 自動定位（未進入 50m 範圍）`;
       } else {
         recheckBtn.classList.add('hidden');
         const tg = getActiveTargetGroup();
-        if (tg) {
-          const mLabel = MACRO_GROUP_META[tg.macroType || 'function'].label;
-          hint.innerText = `📂 ${mLabel} ▸ ${tg.name}（再點一次取消選取）`;
-        } else {
-          hint.innerText = lastNamedGroup
-            ? `📋 ${macroTag}未選擇小組別 · 顯示全部（上次開啟：${lastNamedGroup.name}）`
-            : `📋 ${macroTag}未選擇小組別 · 顯示全部已存路線`;
-        }
+        hint.innerText = tg ? `📂 ${tg.name} 路線` : `📋 全部已儲存路線`;
       }
     }
 
     window.selectGroupFilter = (filterId) => {
-      if (isMainSortMode && filterId === 'auto') {
-        isMainSortMode = false;
-        restoreAutoFilterAfterSort = false;
-        backupBeforeSort = null;
-        routeDistPreview = {};
-        document.getElementById('sort-mode-banner').classList.add('hidden');
-        restoreDefaultMainControls();
-      }
-
-      if (filterId === 'auto') {
-        if (activeGroupFilter === 'auto') {
-          activeGroupFilter = 'none';
-          autoMatchedStopInfo = null;
-          persistActiveGroupChoice('none');
-          renderGroupTabs();
-          renderUnifiedRouteCards();
-          refreshAllEtas();
-          return;
-        }
-        activeGroupFilter = 'auto';
-        persistActiveGroupChoice('auto');
-        detectAutoBusStop(true);
-        return;
-      }
-
-      if (activeGroupFilter === filterId) {
-        activeGroupFilter = 'none';
-        autoMatchedStopInfo = null;
-        persistActiveGroupChoice('none');
-        renderGroupTabs();
-        renderUnifiedRouteCards();
-        refreshAllEtas();
-        return;
-      }
-
+      stationDirectionFilter = 'ALL';
       activeGroupFilter = filterId;
       autoMatchedStopInfo = null;
       persistActiveGroupChoice(filterId);
@@ -2684,27 +2424,8 @@
       refreshAllEtas();
     };
 
-    window.manualRefreshUnifiedView = async () => {
-      if (activeGroupFilter === 'auto') {
-        await detectAutoBusStop(true);
-      } else {
-        await refreshAllEtas();
-        showToast("🔄 已刷新實時到站時間");
-      }
-    };
-
-    // 偵測 50m 範圍內巴士站，並取得該站全站路線實時到站時間
     window.detectAutoBusStop = async (showFeedback = false) => {
-      if (activeGroupFilter !== 'auto') return;
-
-      if (!navigator.geolocation) {
-        autoMatchedStopInfo = null;
-        renderGroupTabs();
-        renderUnifiedRouteCards();
-        if (showFeedback) showToast("❌ 瀏覽器不支援 GPS 定位", true);
-        return;
-      }
-
+      if (activeGroupFilter !== 'auto' || !navigator.geolocation) return;
       isDetectingAutoStop = true;
       renderGroupTabs();
 
@@ -2712,16 +2433,9 @@
         try {
           const { latitude, longitude } = pos.coords;
           lastUserCoords = { lat: latitude, lng: longitude };
-          try {
-            localStorage.setItem(LAST_GPS_CACHE_KEY, JSON.stringify(lastUserCoords));
-          } catch { /* 略過 */ }
-
           const allStops = await getAllKmbStopsCached();
           const stopsWithin50m = allStops
-            .map(s => ({
-              stopObj: s,
-              dist: Math.round(getDistanceMeters(latitude, longitude, parseFloat(s.lat), parseFloat(s.long)))
-            }))
+            .map(s => ({ stopObj: s, dist: Math.round(getDistanceMeters(latitude, longitude, parseFloat(s.lat), parseFloat(s.long))) }))
             .filter(item => !isNaN(item.dist) && item.dist <= AUTO_STOP_RADIUS_METERS)
             .sort((a, b) => a.dist - b.dist);
 
@@ -2730,7 +2444,6 @@
             autoMatchedStopInfo = null;
             renderGroupTabs();
             renderUnifiedRouteCards();
-            if (showFeedback) showToast("📍 附近 50m 內無巴士站，已顯示全部路線");
             return;
           }
 
@@ -2748,67 +2461,23 @@
               const dir = item.dir || 'O';
               if (!rNo) return;
               const key = `${rNo}_${dir}`;
-
               if (!groupedByRouteDir[key]) {
-                groupedByRouteDir[key] = {
-                  route: rNo,
-                  dir,
-                  seq: item.seq || '',
-                  dest: item.dest_tc || '',
-                  stopId: candidate.stopObj.stop,
-                  stopName: candidate.stopObj.name_tc || '',
-                  etas: [],
-                  rmk: ''
-                };
+                groupedByRouteDir[key] = { route: rNo, dir, dest: item.dest_tc || '', stopId: candidate.stopObj.stop, stopName: candidate.stopObj.name_tc || '', etas: [] };
               }
-
-              if (!groupedByRouteDir[key].dest && item.dest_tc) {
-                groupedByRouteDir[key].dest = item.dest_tc;
-              }
-              if (!groupedByRouteDir[key].seq && item.seq) {
-                groupedByRouteDir[key].seq = item.seq;
-              }
-
               if (item.eta) {
                 const mins = Math.max(0, Math.round((new Date(item.eta) - now) / 60000));
                 groupedByRouteDir[key].etas.push(mins);
-              } else if (item.rmk_tc && !groupedByRouteDir[key].rmk) {
-                groupedByRouteDir[key].rmk = item.rmk_tc;
               }
             });
-
             const list = Object.values(groupedByRouteDir);
-            list.forEach(entry => {
-              entry.etas.sort((a, b) => a - b);
-              entry.etas = entry.etas.slice(0, 3);
-            });
-
-            if (list.length > 0) {
-              chosenStop = candidate;
-              rawRoutes = list;
-              break;
-            }
+            list.forEach(e => { e.etas.sort((a, b) => a - b); e.etas = e.etas.slice(0, 3); });
+            if (list.length > 0) { chosenStop = candidate; rawRoutes = list; break; }
           }
-
-          await Promise.all(rawRoutes.map(async (item) => {
-            if (!item.dest) {
-              item.dest = await fetchRouteDestTc(item.route, item.dir);
-            }
-          }));
 
           isDetectingAutoStop = false;
-          autoMatchedStopInfo = {
-            stopObj: chosenStop.stopObj,
-            dist: chosenStop.dist,
-            rawRoutes
-          };
-
+          autoMatchedStopInfo = { stopObj: chosenStop.stopObj, dist: chosenStop.dist, rawRoutes };
           renderGroupTabs();
           renderUnifiedRouteCards();
-
-          if (showFeedback) {
-            showToast(`📍 已進入「${simplifyStopName(chosenStop.stopObj.name_tc)}」(${chosenStop.dist}m)`);
-          }
         } catch {
           isDetectingAutoStop = false;
           autoMatchedStopInfo = null;
@@ -2820,391 +2489,283 @@
         autoMatchedStopInfo = null;
         renderGroupTabs();
         renderUnifiedRouteCards();
-      }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 });
+      }, { enableHighAccuracy: true, timeout: 8000 });
     };
-
-    function sortStationRoutesBySavedThenPrefix(rawRoutes, stopId) {
-      const histStats = lookupHistoricalRouteStats();
-
-      const enriched = rawRoutes.map(item => {
-        const exactIdx = savedRoutes.findIndex(sr =>
-          String(sr.route || '').toUpperCase() === item.route &&
-          sr.stopId === stopId &&
-          sr.dir === item.dir
-        );
-        const routeDirIdx = exactIdx === -1
-          ? savedRoutes.findIndex(sr =>
-              String(sr.route || '').toUpperCase() === item.route &&
-              sr.dir === item.dir
-            )
-          : exactIdx;
-        const routeOnlyIdx = routeDirIdx === -1
-          ? savedRoutes.findIndex(sr =>
-              String(sr.route || '').toUpperCase() === item.route
-            )
-          : routeDirIdx;
-
-        let savedTier = 999;
-        let savedOrderIdx = 9999;
-        let matchedSaved = null;
-
-        if (exactIdx !== -1) {
-          savedTier = 0;
-          savedOrderIdx = exactIdx;
-          matchedSaved = savedRoutes[exactIdx];
-        } else if (routeDirIdx !== -1) {
-          savedTier = 1;
-          savedOrderIdx = routeDirIdx;
-          matchedSaved = savedRoutes[routeDirIdx];
-        } else if (routeOnlyIdx !== -1) {
-          savedTier = 2;
-          savedOrderIdx = routeOnlyIdx;
-          matchedSaved = savedRoutes[routeOnlyIdx];
-        }
-
-        const fare = resolveFareFromRecords(item.route, matchedSaved, histStats, item.dir, item.seq);
-
-        return {
-          ...item,
-          isSaved: savedTier < 999,
-          savedTier,
-          savedOrderIdx,
-          fare
-        };
-      });
-
-      enriched.sort((a, b) => {
-        if (a.isSaved !== b.isSaved) {
-          return a.isSaved ? -1 : 1;
-        }
-        if (a.isSaved && b.isSaved) {
-          if (a.savedTier !== b.savedTier) return a.savedTier - b.savedTier;
-          if (a.savedOrderIdx !== b.savedOrderIdx) return a.savedOrderIdx - b.savedOrderIdx;
-        }
-        if (a.route !== b.route) {
-          return a.route < b.route ? -1 : 1;
-        }
-        return a.dir < b.dir ? -1 : (a.dir > b.dir ? 1 : 0);
-      });
-
-      return enriched;
-    }
 
     function getDisplayedRoutesWithOriginalIndex() {
       const targetGroup = getActiveTargetGroup();
+      let baseList = [];
+
       if (!targetGroup) {
-        return savedRoutes.map((r, idx) => ({ r, idxInView: idx }));
+        baseList = savedRoutes.map((r, idx) => ({ r, idxInView: idx }));
+      } else {
+        const routeMap = {};
+        savedRoutes.forEach(r => { routeMap[getRouteKey(r)] = r; });
+        (targetGroup.routeKeys || []).forEach(k => {
+          if (routeMap[k]) baseList.push({ r: routeMap[k], idxInView: baseList.length });
+        });
       }
 
+      if (stationDirectionFilter !== 'ALL') {
+        baseList = baseList.filter(({ r }) => (r.dest || '') === stationDirectionFilter);
+      }
+      return baseList;
+    }
+
+    // ==========================================
+    // 1. 多程轉乘組合介面與計算
+    // ==========================================
+    let editingTransferLegs = [];
+
+    window.openTransferManager = (editId = '') => {
+      resetTransferForm();
+      if (editId) {
+        const found = transferCombos.find(c => c.id === editId);
+        if (found) {
+          document.getElementById('edit-transfer-id').value = found.id;
+          document.getElementById('transfer-form-title').innerText = `✏️ 編輯轉乘組合：${found.name}`;
+          document.getElementById('transfer-reset-btn').classList.remove('hidden');
+          document.getElementById('transfer-name-input').value = found.name;
+          editingTransferLegs = JSON.parse(JSON.stringify(found.legs || []));
+        }
+      }
+      if (editingTransferLegs.length === 0) {
+        const r1 = savedRoutes[0] ? getRouteKey(savedRoutes[0]) : '';
+        const r2 = savedRoutes[1] ? getRouteKey(savedRoutes[1]) : r1;
+        editingTransferLegs = [
+          { routeKey: r1, boardStopId: '', alightStopId: '', transferMins: 4 },
+          { routeKey: r2, boardStopId: '', alightStopId: '', transferMins: 0 }
+        ];
+      }
+      renderTransferLegsEditor();
+      renderExistingTransfersList();
+      document.getElementById('transfer-modal').classList.remove('hidden');
+    };
+
+    window.closeTransferManager = () => {
+      document.getElementById('transfer-modal').classList.add('hidden');
+    };
+
+    window.resetTransferForm = () => {
+      document.getElementById('edit-transfer-id').value = '';
+      document.getElementById('transfer-form-title').innerText = '➕ 新增轉乘組合';
+      document.getElementById('transfer-reset-btn').classList.add('hidden');
+      document.getElementById('transfer-name-input').value = '';
+      const r1 = savedRoutes[0] ? getRouteKey(savedRoutes[0]) : '';
+      const r2 = savedRoutes[1] ? getRouteKey(savedRoutes[1]) : r1;
+      editingTransferLegs = [
+        { routeKey: r1, boardStopId: '', alightStopId: '', transferMins: 4 },
+        { routeKey: r2, boardStopId: '', alightStopId: '', transferMins: 0 }
+      ];
+      renderTransferLegsEditor();
+    };
+
+    window.addTransferLegRow = () => {
+      const fallbackKey = savedRoutes[0] ? getRouteKey(savedRoutes[0]) : '';
+      if (editingTransferLegs.length > 0 && Number(editingTransferLegs[editingTransferLegs.length - 1].transferMins) === 0) {
+        editingTransferLegs[editingTransferLegs.length - 1].transferMins = 4;
+      }
+      editingTransferLegs.push({ routeKey: fallbackKey, boardStopId: '', alightStopId: '', transferMins: 0 });
+      renderTransferLegsEditor();
+    };
+
+    window.removeTransferLegRow = (idx) => {
+      if (editingTransferLegs.length <= 2) return showToast("⚠️ 轉乘組合至少需要 2 程巴士", true);
+      editingTransferLegs.splice(idx, 1);
+      renderTransferLegsEditor();
+    };
+
+    window.updateTransferLegField = (idx, field, val) => {
+      if (!editingTransferLegs[idx]) return;
+      editingTransferLegs[idx][field] = field === 'transferMins' ? Math.max(0, parseInt(val, 10) || 0) : val;
+    };
+
+    function renderTransferLegsEditor() {
+      const box = document.getElementById('transfer-legs-editor');
+      if (!box) return;
+      if (savedRoutes.length === 0) {
+        box.innerHTML = `<p class="text-xs text-amber-300">請先儲存至少 2 條常用路線</p>`;
+        return;
+      }
+
+      const routeOptionsHtml = (selectedKey) => savedRoutes.map(r => {
+        const k = getRouteKey(r);
+        return `<option value="${escapeHtml(k)}" ${k === selectedKey ? 'selected' : ''}>${escapeHtml(r.route)} (${escapeHtml(r.dest || '')} · ${escapeHtml(simplifyStopName(r.stopName))})</option>`;
+      }).join('');
+
+      box.innerHTML = editingTransferLegs.map((leg, idx) => {
+        const isLast = idx === editingTransferLegs.length - 1;
+        return `
+          <div class="bg-gray-800 p-2.5 rounded-xl border border-gray-700 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-xs font-bold text-sky-300">🚌 第 ${idx + 1} 程巴士：</span>
+              ${editingTransferLegs.length > 2 ? `<button type="button" onclick="removeTransferLegRow(${idx})" class="text-[11px] text-red-400 font-bold">移除</button>` : ''}
+            </div>
+            <select onchange="updateTransferLegField(${idx}, 'routeKey', this.value)"
+              class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-2 text-xs text-white">
+              ${routeOptionsHtml(leg.routeKey)}
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" placeholder="上車站 (選填)" value="${escapeHtml(leg.boardStopName || '')}" onchange="updateTransferLegField(${idx}, 'boardStopName', this.value)" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs">
+              <input type="text" placeholder="落車站 (選填)" value="${escapeHtml(leg.alightStopName || '')}" onchange="updateTransferLegField(${idx}, 'alightStopName', this.value)" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-sky-300">
+            </div>
+            ${!isLast ? `
+              <div class="flex items-center justify-between text-[11px] text-amber-200 bg-gray-900 p-2 rounded">
+                <span>🚶 轉乘步行＋紅綠燈緩衝時間：</span>
+                <input type="number" min="0" max="60" value="${Number(leg.transferMins || 0)}"
+                  onchange="updateTransferLegField(${idx}, 'transferMins', this.value)"
+                  class="w-12 bg-gray-800 border border-gray-600 rounded px-1.5 py-1 text-center text-xs font-bold text-amber-300"> 分鐘
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.saveTransferCombo = async () => {
+      const name = document.getElementById('transfer-name-input').value.trim();
+      if (!name) return showToast("⚠️ 請輸入轉乘組合名稱", true);
+      const editId = document.getElementById('edit-transfer-id').value;
+      const comboObj = { id: editId || ('trf_' + Date.now()), name, legs: editingTransferLegs };
+      const updatedTransfers = editId ? transferCombos.map(c => c.id === editId ? comboObj : c) : [...transferCombos, comboObj];
+      await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, passQuantity, updatedTransfers);
+      resetTransferForm();
+      renderExistingTransfersList();
+      showToast(`🔀 已儲存轉乘組合「${name}」`);
+    };
+
+    window.deleteTransferCombo = async (comboId) => {
+      const updatedTransfers = transferCombos.filter(c => c.id !== comboId);
+      await syncSettingsToCloud(savedRoutes, customGroups, passPurchaseDate, passQuantity, updatedTransfers);
+      renderExistingTransfersList();
+      showToast("🗑️ 已刪除轉乘組合");
+    };
+
+    function renderExistingTransfersList() {
+      const listEl = document.getElementById('existing-transfers-list');
+      if (!listEl) return;
+      if (transferCombos.length === 0) {
+        listEl.innerHTML = `<p class="text-gray-500">尚未建立任何轉乘組合</p>`;
+        return;
+      }
+      const routeMap = {};
+      savedRoutes.forEach(r => { routeMap[getRouteKey(r)] = r; });
+      listEl.innerHTML = transferCombos.map(c => {
+        const desc = (c.legs || []).map((l, i) => {
+          const rObj = routeMap[l.routeKey];
+          return i < c.legs.length - 1 ? `${rObj ? rObj.route : '?'} ➔ (${l.transferMins}分)` : (rObj ? rObj.route : '?');
+        }).join(' ');
+        return `
+          <div class="bg-gray-900 p-2.5 rounded-xl border border-gray-700 flex justify-between items-center gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-amber-300 truncate">🔀 ${escapeHtml(c.name)}</div>
+              <div class="text-[11px] text-gray-400 truncate mt-0.5">${escapeHtml(desc)}</div>
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button onclick="openTransferManager('${escapeJs(c.id)}')" class="bg-gray-800 text-sky-300 px-2 py-1 rounded">編輯</button>
+              <button onclick="deleteTransferCombo('${escapeJs(c.id)}')" class="text-red-400 px-1.5 py-1">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTransferComboCardsHtml() {
+      if (!Array.isArray(transferCombos) || transferCombos.length === 0) return '';
       const routeMap = {};
       savedRoutes.forEach(r => { routeMap[getRouteKey(r)] = r; });
 
-      const ordered = [];
-      (targetGroup.routeKeys || []).forEach(k => {
-        if (routeMap[k]) {
-          ordered.push({ r: routeMap[k], idxInView: ordered.length });
-        }
-      });
-      return ordered;
-    }
-
-    window.enterMainSortMode = () => {
-      restoreAutoFilterAfterSort = false;
-      if (activeGroupFilter === 'auto' && autoMatchedStopInfo) {
-        restoreAutoFilterAfterSort = true;
-        activeGroupFilter = 'none';
-        autoMatchedStopInfo = null;
-      }
-
-      const viewList = getDisplayedRoutesWithOriginalIndex();
-      if (viewList.length === 0 && customGroups.length <= 1) {
-        return showToast("⚠️ 目前畫面沒有可排序的路線或組別", true);
-      }
-
-      backupBeforeSort = {
-        list: JSON.parse(JSON.stringify(savedRoutes)),
-        groups: JSON.parse(JSON.stringify(customGroups))
-      };
-      routeDistPreview = {};
-      isMainSortMode = true;
-      document.getElementById('sort-mode-banner').classList.remove('hidden');
-
-      const controls = document.getElementById('main-route-controls');
-      controls.innerHTML = `
-        <button onclick="sortSavedRoutesByGPS()" id="gps-sort-btn" class="text-xs bg-sky-600 hover:bg-sky-500 text-white px-2 py-1 rounded-md font-bold active:scale-95">
-          📍 定位排序
-        </button>
-        <button onclick="finishMainSortMode()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-1 rounded-md font-bold active:scale-95">
-          ✓ 完成
-        </button>
-        <button onclick="cancelMainSortMode()" class="text-xs bg-gray-600 hover:bg-gray-500 text-gray-100 px-2 py-1 rounded-md font-bold active:scale-95">
-          ✕ 取消
-        </button>
-      `;
-      renderGroupTabs();
-      renderUnifiedRouteCards();
-    };
-
-    window.finishMainSortMode = () => {
-      isMainSortMode = false;
-      backupBeforeSort = null;
-      routeDistPreview = {};
-      document.getElementById('sort-mode-banner').classList.add('hidden');
-      restoreDefaultMainControls();
-      if (restoreAutoFilterAfterSort) {
-        restoreAutoFilterAfterSort = false;
-        activeGroupFilter = 'auto';
-        detectAutoBusStop(false);
-        showToast("✅ 已儲存排序（同步 Watch）");
-        return;
-      }
-      renderGroupTabs();
-      renderUnifiedRouteCards();
-      showToast("✅ 已儲存排序（同步 Watch）");
-    };
-
-    window.cancelMainSortMode = async () => {
-      isMainSortMode = false;
-      routeDistPreview = {};
-      document.getElementById('sort-mode-banner').classList.add('hidden');
-      restoreDefaultMainControls();
-      if (backupBeforeSort) {
-        const { list, groups } = backupBeforeSort;
-        backupBeforeSort = null;
-        await syncSettingsToCloud(list, groups);
-      }
-      if (restoreAutoFilterAfterSort) {
-        restoreAutoFilterAfterSort = false;
-        activeGroupFilter = 'auto';
-        detectAutoBusStop(false);
-        showToast("已取消排序更改");
-        return;
-      }
-      renderGroupTabs();
-      renderUnifiedRouteCards();
-      showToast("已取消排序更改");
-    };
-
-    function restoreDefaultMainControls() {
-      const controls = document.getElementById('main-route-controls');
-      controls.innerHTML = `
-        <button onclick="openGroupManager()" class="text-xs bg-indigo-600/80 hover:bg-indigo-500 px-2.5 py-1 rounded-md text-white font-bold active:scale-95">
-          📁 組別
-        </button>
-        <button onclick="enterMainSortMode()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
-          ⇅ 排序
-        </button>
-        <button onclick="manualRefreshUnifiedView()" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded-md text-gray-200 active:scale-95">
-          🔄
-        </button>
-      `;
-    }
-
-    window.moveRouteInView = async (idxInView, direction) => {
-      const targetGroup = getActiveTargetGroup();
-
-      if (targetGroup) {
-        const keys = [...(targetGroup.routeKeys || [])];
-        if (direction === 'top' && idxInView > 0) {
-          const [item] = keys.splice(idxInView, 1);
-          keys.unshift(item);
-        } else if (direction === 'up' && idxInView > 0) {
-          [keys[idxInView - 1], keys[idxInView]] = [keys[idxInView], keys[idxInView - 1]];
-        } else if (direction === 'down' && idxInView < keys.length - 1) {
-          [keys[idxInView + 1], keys[idxInView]] = [keys[idxInView], keys[idxInView + 1]];
-        } else {
-          return;
-        }
-        const updatedGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
-        await syncSettingsToCloud(savedRoutes, updatedGroups);
-      } else {
-        const updated = [...savedRoutes];
-        if (direction === 'top' && idxInView > 0) {
-          const [item] = updated.splice(idxInView, 1);
-          updated.unshift(item);
-        } else if (direction === 'up' && idxInView > 0) {
-          [updated[idxInView - 1], updated[idxInView]] = [updated[idxInView], updated[idxInView - 1]];
-        } else if (direction === 'down' && idxInView < updated.length - 1) {
-          [updated[idxInView + 1], updated[idxInView]] = [updated[idxInView], updated[idxInView + 1]];
-        } else {
-          return;
-        }
-        await syncSettingsToCloud(updated, customGroups);
-      }
-    };
-
-    window.sortSavedRoutesByGPS = () => {
-      if (!navigator.geolocation) return showToast("❌ 瀏覽器不支援 GPS 定位", true);
-      const gpsBtn = document.getElementById('gps-sort-btn');
-      if (gpsBtn) gpsBtn.innerText = "📡 定位中...";
-
-      navigator.geolocation.getCurrentPosition(async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          lastUserCoords = { lat: latitude, lng: longitude };
-          const allStops = await getAllKmbStopsCached();
-          const stopCoordMap = {};
-          allStops.forEach(s => { stopCoordMap[s.stop] = s; });
-
-          const distMap = {};
-          savedRoutes.forEach(r => {
-            const st = stopCoordMap[r.stopId];
-            const latVal = (typeof r.lat === 'number' && !isNaN(r.lat)) ? r.lat : (st && st.lat ? parseFloat(st.lat) : NaN);
-            const lngVal = (typeof r.long === 'number' && !isNaN(r.long)) ? r.long : (st && st.long ? parseFloat(st.long) : NaN);
-            if (!isNaN(latVal) && !isNaN(lngVal)) {
-              distMap[getRouteKey(r)] = Math.round(getDistanceMeters(latitude, longitude, latVal, lngVal));
-            }
-          });
-          routeDistPreview = distMap;
-
-          const targetGroup = getActiveTargetGroup();
-          if (targetGroup) {
-            const keys = [...(targetGroup.routeKeys || [])];
-            keys.sort((a, b) => (distMap[a] ?? Infinity) - (distMap[b] ?? Infinity));
-            const updatedGroups = customGroups.map(g => g.id === targetGroup.id ? { ...g, routeKeys: keys } : g);
-            await syncSettingsToCloud(savedRoutes, updatedGroups);
-          } else {
-            const sortedList = [...savedRoutes].sort((a, b) => (distMap[getRouteKey(a)] ?? Infinity) - (distMap[getRouteKey(b)] ?? Infinity));
-            await syncSettingsToCloud(sortedList, customGroups);
-          }
-          showToast("📍 已根據目前位置由近至遠排序");
-        } catch (e) {
-          showToast("❌ 定位排序出錯：" + e.message, true);
-        } finally {
-          if (gpsBtn) gpsBtn.innerText = "📍 定位排序";
-        }
-      }, (err) => {
-        if (gpsBtn) gpsBtn.innerText = "📍 定位排序";
-        showToast("❌ 無法取得定位：" + err.message, true);
-      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
-    };
-
-    function renderUnifiedRouteCards() {
-      const container = document.getElementById('unified-route-list');
-
-      // 模式 A：已選擇「📍 自動定位 (50m)」且進入巴士站 50m 範圍 -> 顯示該站全站路線到站時間
-      if (!isMainSortMode && activeGroupFilter === 'auto' && autoMatchedStopInfo) {
-        const stopId = autoMatchedStopInfo.stopObj.stop;
-        const cleanStop = simplifyStopName(autoMatchedStopInfo.stopObj.name_tc);
-        const sortedStationRoutes = sortStationRoutesBySavedThenPrefix(autoMatchedStopInfo.rawRoutes, stopId);
-
-        if (sortedStationRoutes.length === 0) {
-          container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">「${escapeHtml(cleanStop)}」暫無路線資料</p>`;
-          return;
-        }
-
-        container.innerHTML = sortedStationRoutes.map(item => {
-          const directionDisplay = item.dest
-            ? `往 ${escapeHtml(item.dest)}`
-            : (item.dir === 'I' ? '回程方向' : '去程方向');
-
-          const savedBadge = item.isSaved
-            ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded flex-shrink-0">⭐已存</span>`
-            : '';
-
-          const etaHtml = item.etas.length > 0
-            ? item.etas.map(mins => mins === 0
-                ? `<span class="text-emerald-400 font-bold text-xs">即將到達</span>`
-                : `<span class="text-white font-bold text-sm">${mins}</span><span class="text-[11px] text-gray-400">分</span>`
-              ).join('<span class="text-gray-600 mx-0.5">|</span>')
-            : `<span class="text-xs text-gray-500">${escapeHtml(item.rmk || '暫無班次')}</span>`;
-
-          const actionBtn = item.fare > 0
-            ? `<button onclick="logTripNow('${escapeJs(item.route)}', ${item.fare}, '${escapeJs(cleanStop)}')"
-                class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-2.5 rounded-xl text-right shadow">
-                <div class="text-[10px] text-emerald-100 leading-tight">💳 拍卡記錄</div>
-                <div class="text-sm font-extrabold leading-tight mt-0.5">+$${Number(item.fare).toFixed(1)}</div>
-              </button>`
-            : `<button onclick="openSettingsWithStopPrefill('${escapeJs(stopId)}', '${escapeJs(cleanStop)}', '${escapeJs(item.route)}', '${item.dir}', '${item.seq || ''}', '${escapeJs(item.dest)}')"
-                class="flex-shrink-0 bg-gray-700 hover:bg-gray-600 active:scale-95 transition text-amber-300 px-3 py-2.5 rounded-xl text-right border border-amber-500/30">
-                <div class="text-[10px] leading-tight">📝 填價記帳</div>
-                <div class="text-xs font-bold leading-tight mt-0.5">待定價</div>
-              </button>`;
-
+      return transferCombos.map(combo => {
+        let totalComboFare = 0;
+        const legsHtml = (combo.legs || []).map((leg, idx) => {
+          const rObj = routeMap[leg.routeKey];
+          if (!rObj) return '';
+          totalComboFare += Number(rObj.fare || 0);
           return `
-            <div class="bg-gray-900/95 p-3 rounded-xl border ${item.isSaved ? 'border-sky-500/50' : 'border-gray-700/80'} flex justify-between items-center gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="kmb-red text-white font-extrabold px-2 py-0.5 rounded text-sm flex-shrink-0">${escapeHtml(item.route)}</span>
-                  <span class="text-sm text-white font-bold truncate">${directionDisplay}</span>
-                  ${savedBadge}
-                </div>
-                <div class="text-xs text-gray-300 mt-1 truncate">
-                  📍 車站：<span class="text-gray-100 font-medium">${escapeHtml(cleanStop)}</span>
-                </div>
-                <div class="mt-1 flex items-baseline gap-1.5">
-                  <span class="text-[11px] text-gray-400">⏱️ 到站：</span>
-                  ${etaHtml}
-                </div>
+            <div class="bg-gray-950/80 border border-gray-700/80 rounded-lg p-2 space-y-1">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-sky-300">第 ${idx + 1} 程：${escapeHtml(rObj.route)} (${escapeHtml(rObj.dest || '')})</span>
+                <span class="text-xs text-emerald-300 font-bold">$${Number(rObj.fare || 0).toFixed(1)}</span>
               </div>
-              ${actionBtn}
+              <div class="text-[11px] text-gray-400">📍 上車：${escapeHtml(leg.boardStopName || simplifyStopName(rObj.stopName))} ➔ 落車：${escapeHtml(leg.alightStopName || '總站')}</div>
             </div>
           `;
         }).join('');
+
+        return `
+          <div class="bg-gradient-to-br from-gray-900 via-gray-900 to-amber-950/30 p-3 rounded-xl border border-amber-500/50 space-y-2 shadow">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-extrabold text-amber-300">🔀 ${escapeHtml(combo.name)}</span>
+              <button onclick="logTransferComboAll('${escapeJs(combo.id)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg text-xs font-extrabold">
+                💳 全程記帳 +$${totalComboFare.toFixed(1)}
+              </button>
+            </div>
+            <div class="space-y-1.5">${legsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 渲染主頁面實時到站清單
+    // ==========================================
+    function renderUnifiedRouteCards() {
+      const container = document.getElementById('unified-route-list');
+      if (!isMainSortMode && activeGroupFilter === 'transfers') {
+        container.innerHTML = renderTransferComboCardsHtml() || `<p class="text-xs text-gray-400 text-center py-4">尚未建立轉乘組合</p>`;
         return;
       }
 
-      // 模式 B：顯示指定小組別路線，或（未選擇小組別 / 自動定位未進入 50m 範圍）顯示全部已儲存路線
-      if (savedRoutes.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「定位搜站 / 管理」新增</p>`;
+      if (!isMainSortMode && activeGroupFilter === 'auto' && autoMatchedStopInfo) {
+        const stopId = autoMatchedStopInfo.stopObj.stop;
+        const cleanStop = simplifyStopName(autoMatchedStopInfo.stopObj.name_tc);
+        container.innerHTML = autoMatchedStopInfo.rawRoutes.map(item => `
+          <div class="bg-gray-900/95 p-3 rounded-xl border border-gray-700/80 flex justify-between items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <span class="kmb-red text-white font-extrabold px-2 py-0.5 rounded text-sm">${escapeHtml(item.route)}</span>
+              <span class="text-sm text-white font-bold ml-1">往 ${escapeHtml(item.dest)}</span>
+              <div class="text-xs text-gray-300 mt-1">📍 車站：${escapeHtml(cleanStop)}</div>
+            </div>
+            <button onclick="logTripNow('${escapeJs(item.route)}', 16.0, '${escapeJs(cleanStop)}', '', 10)"
+              class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-right font-bold text-xs">
+              💳 記錄拍卡
+            </button>
+          </div>
+        `).join('');
         return;
       }
 
       const displayList = getDisplayedRoutesWithOriginalIndex();
       if (displayList.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">此組別暫無路線，請點「📁 組別」勾選路線</p>`;
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">此組別暫無路線</p>`;
         return;
       }
 
-      container.innerHTML = displayList.map(({ r, idxInView }) => {
-        const key = getRouteKey(r);
-        const cacheKey = `${r.route}_${r.stopId}_${r.dir}`;
-        const etaHtml = etaCache[cacheKey] || `<span class="text-xs text-gray-500">點擊刷新查詢</span>`;
+      container.innerHTML = displayList.map(({ r }) => {
+        const cacheKey = `${r.route}_${r.stopId}_${r.dir || r.dest}`;
+        const etaHtml = etaCache[cacheKey] || `<span class="text-xs text-gray-500">載入中...</span>`;
         const cleanStop = simplifyStopName(r.stopName);
-        const destName = r.dest || destCache[cacheKey] || '';
-        const directionDisplay = destName
-          ? `往 ${escapeHtml(destName)}`
-          : (r.dir === 'I' ? '回程方向' : '去程方向');
-
-        const distVal = routeDistPreview[key];
-        const distBadge = (isMainSortMode && distVal !== undefined)
-          ? `<span class="text-[10px] text-sky-400 font-bold ml-1">[${distVal >= 1000 ? (distVal / 1000).toFixed(1) + 'km' : distVal + 'm'}]</span>`
-          : '';
-
-        const actionArea = isMainSortMode ? `
-          <div class="flex items-center gap-1 flex-shrink-0">
-            <button onclick="moveRouteInView(${idxInView}, 'top')" ${idxInView === 0 ? 'disabled' : ''}
-              class="bg-gray-700 disabled:opacity-30 px-2 py-2 rounded-lg text-[11px] font-bold text-amber-300">置頂</button>
-            <button onclick="moveRouteInView(${idxInView}, 'up')" ${idxInView === 0 ? 'disabled' : ''}
-              class="bg-gray-700 disabled:opacity-30 px-2.5 py-2 rounded-lg text-xs font-bold text-white">▲</button>
-            <button onclick="moveRouteInView(${idxInView}, 'down')" ${idxInView === displayList.length - 1 ? 'disabled' : ''}
-              class="bg-gray-700 disabled:opacity-30 px-2.5 py-2 rounded-lg text-xs font-bold text-white">▼</button>
-          </div>
-        ` : `
-          <button onclick="logTripNow('${escapeJs(r.route)}', ${r.fare}, '${escapeJs(cleanStop)}')"
-            class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-2.5 rounded-xl text-right shadow">
-            <div class="text-[10px] text-emerald-100 leading-tight">💳 拍卡記錄</div>
-            <div class="text-sm font-extrabold leading-tight mt-0.5">+$${Number(r.fare).toFixed(1)}</div>
-          </button>
-        `;
+        const alightText = r.alightName ? ` ➔ ${r.alightName}` : '';
 
         return `
-          <div class="bg-gray-900/95 p-3 rounded-xl border ${isMainSortMode ? 'border-amber-500/50' : 'border-gray-700/80'} flex justify-between items-center gap-2">
+          <div class="bg-gray-900/95 p-3 rounded-xl border border-gray-700/80 flex justify-between items-center gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
-                <span class="kmb-red text-white font-extrabold px-2 py-0.5 rounded text-sm flex-shrink-0">${escapeHtml(r.route)}</span>
-                <span class="text-sm text-white font-bold truncate">${directionDisplay}</span>
-                ${distBadge}
+                <span class="kmb-red text-white font-extrabold px-2 py-0.5 rounded text-sm">${escapeHtml(r.route)}</span>
+                <span class="text-sm text-white font-bold truncate">${escapeHtml(r.dest || '')}</span>
               </div>
               <div class="text-xs text-gray-300 mt-1 truncate">
-                📍 上車站：<span class="text-gray-100 font-medium">${escapeHtml(cleanStop)}</span>
+                📍 ${escapeHtml(cleanStop)}${escapeHtml(alightText)}
               </div>
               <div class="mt-1 flex items-baseline gap-1.5">
-                <span class="text-[11px] text-gray-400">⏱️ 到站：</span>
-                ${etaHtml}
+                <span class="text-[11px] text-gray-400">⏱️ 到站：</span>${etaHtml}
               </div>
             </div>
-            ${actionArea}
+            <button onclick="logTripNow('${escapeJs(r.route)}', ${Number(r.fare)}, '${escapeJs(cleanStop)}', '${escapeJs(r.alightName || '')}', ${Number(r.estMins || 10)})"
+              class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-2.5 rounded-xl text-right shadow">
+              <div class="text-[10px] text-emerald-100 leading-tight">💳 拍卡記錄</div>
+              <div class="text-sm font-extrabold leading-tight mt-0.5">+$${Number(r.fare).toFixed(1)}</div>
+            </button>
           </div>
         `;
       }).join('');
@@ -3212,66 +2773,119 @@
 
     window.refreshAllEtas = async () => {
       if (savedRoutes.length === 0) return;
-
       await Promise.all(savedRoutes.map(async (r) => {
         if (!r.stopId) return;
-        const cacheKey = `${r.route}_${r.stopId}_${r.dir}`;
+        const cacheKey = `${r.route}_${r.stopId}_${r.dir || r.dest}`;
         try {
           const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${r.stopId}/${r.route}/1`);
           const json = await res.json();
           const now = new Date();
-          const dirRows = (json.data || []).filter(d => d.dir === r.dir);
-
-          if (!r.dest && !destCache[cacheKey]) {
-            const foundDest = dirRows.find(d => d.dest_tc)?.dest_tc;
-            if (foundDest) {
-              destCache[cacheKey] = foundDest;
-            } else {
-              const fallbackDest = await fetchRouteDestTc(r.route, r.dir);
-              if (fallbackDest) destCache[cacheKey] = fallbackDest;
-            }
-          }
-
-          const times = dirRows
-            .filter(d => d.eta)
-            .map(d => Math.max(0, Math.round((new Date(d.eta) - now) / 60000)))
-            .sort((a, b) => a - b)
-            .slice(0, 3)
-            .map(mins => mins === 0
-              ? `<span class="text-emerald-400 font-bold text-xs">即將到達</span>`
-              : `<span class="text-white font-bold text-sm">${mins}</span><span class="text-[11px] text-gray-400">分</span>`
-            );
-
-          etaCache[cacheKey] = times.length
-            ? times.join('<span class="text-gray-600 mx-0.5">|</span>')
-            : `<span class="text-xs text-gray-500">暫無班次</span>`;
+          const minsArr = (json.data || []).filter(d => d.eta).map(d => Math.max(0, Math.round((new Date(d.eta) - now) / 60000))).sort((a, b) => a - b).slice(0, 3);
+          const times = minsArr.map(mins => mins === 0 ? `<span class="text-emerald-400 font-bold text-xs">即將到達</span>` : `<span class="text-white font-bold text-sm">${mins}</span><span class="text-[11px] text-gray-400">分</span>`);
+          etaCache[cacheKey] = times.length ? times.join('<span class="text-gray-600 mx-0.5">|</span>') : `<span class="text-xs text-gray-500">暫無班次</span>`;
         } catch {
           etaCache[cacheKey] = `<span class="text-xs text-red-400">查詢失敗</span>`;
         }
       }));
+      renderUnifiedRouteCards();
+    };
 
-      if (!(activeGroupFilter === 'auto' && autoMatchedStopInfo)) {
-        renderUnifiedRouteCards();
+    // ==========================================
+    // 搜站與管理
+    // ==========================================
+    async function getAllKmbStopsCached() {
+      const cached = JSON.parse(localStorage.getItem(STOPS_CACHE_KEY) || 'null');
+      if (cached && (Date.now() - cached.ts < 7 * 86400 * 1000) && Array.isArray(cached.data)) return cached.data;
+      const res = await fetch('https://data.etabus.gov.hk/v1/transport/kmb/stop');
+      const json = await res.json();
+      const stops = json.data || [];
+      try { localStorage.setItem(STOPS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stops })); } catch { /* 略過 */ }
+      return stops;
+    }
+
+    function populateStep3GroupSelect() {
+      const sel = document.getElementById('new-route-group');
+      if (!sel) return;
+      sel.innerHTML = `<option value="">📁 儲存時加入小組別（選填：不加入組別）</option>` + customGroups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');
+    }
+
+    window.lookupKmbStopsManual = async () => {
+      const route = document.getElementById('search-route-input').value.trim().toUpperCase();
+      const customDirLabel = document.getElementById('search-dir-label-input').value.trim() || '往市區';
+      const box = document.getElementById('manual-stop-results');
+      if (!route) return showToast("⚠️ 請輸入路線號碼", true);
+
+      box.innerHTML = `<p class="text-gray-400">搜尋中...</p>`;
+      try {
+        const [stopRes, allStops] = await Promise.all([
+          fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/outbound/1`).then(r => r.json()),
+          getAllKmbStopsCached()
+        ]);
+        const stopMap = {};
+        allStops.forEach(s => { stopMap[s.stop] = s.name_tc; });
+
+        box.innerHTML = (stopRes.data || []).map(item => {
+          const name = simplifyStopName(stopMap[item.stop] || item.stop);
+          return `
+            <div class="flex justify-between items-center bg-gray-800 p-2 rounded-lg border border-gray-700 gap-2">
+              <div class="text-gray-100 truncate">${item.seq}. ${escapeHtml(name)}</div>
+              <button onclick="selectStopAndAutoFill('${escapeJs(item.stop)}', '${escapeJs(name)}', '${escapeJs(route)}', '${escapeJs(customDirLabel)}', '${item.seq}')"
+                class="bg-emerald-600 px-2.5 py-1 rounded text-white font-bold flex-shrink-0">選用</button>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        box.innerHTML = `<p class="text-red-400">搜尋失敗</p>`;
       }
     };
 
-    setInterval(() => {
-      if (document.visibilityState !== 'visible' || isMainSortMode) return;
-      if (activeGroupFilter === 'auto') {
-        detectAutoBusStop(false);
-      } else {
-        refreshAllEtas();
-      }
-    }, 30000);
+    window.selectStopAndAutoFill = async (stopId, stopName, route, customDirLabel, seq = '') => {
+      setStep3DrawerExpanded(true);
+      document.getElementById('new-route').value = route;
+      document.getElementById('new-stop-id').value = stopId;
+      document.getElementById('new-stop-name').value = stopName;
+      document.getElementById('new-dest-name').value = customDirLabel;
+      let official = lookupOfficialFare(route, 'O', seq);
+      if (official) document.getElementById('new-fare').value = official.fare.toFixed(1);
+    };
 
-    // ==========================================
-    // 9. 大組別（功能組別 / 車站組別）＆ 小組別管理 ＆ 排序控制
-    // ==========================================
-    window.openGroupManager = (defaultMacro = 'function') => {
-      resetGroupForm(defaultMacro);
-      selectAssignMacroTarget(defaultMacro === 'station' ? 'station' : 'function');
-      renderGroupChecklist([]);
-      renderExistingGroupsList();
+    window.addCustomRoute = async () => {
+      const route = document.getElementById('new-route').value.trim().toUpperCase();
+      const fare = parseFloat(document.getElementById('new-fare').value);
+      const stopName = simplifyStopName(document.getElementById('new-stop-name').value.trim() || '上車站');
+      const alightName = simplifyStopName(document.getElementById('new-alight-name').value.trim() || '');
+      const dest = document.getElementById('new-dest-name').value.trim() || '往市區';
+      const stopId = document.getElementById('new-stop-id').value.trim().toUpperCase();
+      const estMins = parseInt(document.getElementById('new-est-mins').value || '10', 10);
+      const targetGroupId = document.getElementById('new-route-group').value;
+
+      if (!route || isNaN(fare) || fare <= 0) return showToast("⚠️ 請填寫路線及正價車資", true);
+
+      const newRouteId = `${route}_${stopId || Date.now()}_${dest}`;
+      const newRouteObj = { id: newRouteId, route, fare, stopName, alightName, dest, stopId, estMins };
+      const newList = [...savedRoutes, newRouteObj];
+      let updatedGroups = customGroups;
+
+      if (targetGroupId) {
+        updatedGroups = customGroups.map(g => g.id === targetGroupId ? { ...g, routeKeys: [...(g.routeKeys || []), newRouteId] } : g);
+      }
+
+      await syncSettingsToCloud(newList, updatedGroups);
+      showToast(`💾 已儲存 ${route} (${dest})`);
+    };
+
+    window.openSettings = () => {
+      setStep3DrawerExpanded(false);
+      setSavedRoutesDrawerExpanded(false);
+      populateStep3GroupSelect();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    };
+
+    window.closeSettings = () => {
+      document.getElementById('settings-modal').classList.add('hidden');
+    };
+
+    window.openGroupManager = () => {
       document.getElementById('group-modal').classList.remove('hidden');
     };
 
@@ -3279,861 +2893,13 @@
       document.getElementById('group-modal').classList.add('hidden');
     };
 
-    window.selectAssignMacroTarget = (macroType) => {
-      assignMacroTarget = macroType === 'station' ? 'station' : 'function';
-      const funcBtn = document.getElementById('assign-macro-func-btn');
-      const stationBtn = document.getElementById('assign-macro-station-btn');
-      if (funcBtn && stationBtn) {
-        if (assignMacroTarget === 'function') {
-          funcBtn.className = 'px-2.5 py-1 rounded-md font-bold bg-indigo-600 text-white';
-          stationBtn.className = 'px-2.5 py-1 rounded-md font-bold text-gray-400 hover:text-white';
-        } else {
-          funcBtn.className = 'px-2.5 py-1 rounded-md font-bold text-gray-400 hover:text-white';
-          stationBtn.className = 'px-2.5 py-1 rounded-md font-bold bg-teal-600 text-white';
-        }
-      }
-      renderMacroAssignChecklist();
-    };
-
-    function renderMacroAssignChecklist() {
-      const box = document.getElementById('macro-assign-checklist');
-      if (!box) return;
-      if (customGroups.length === 0) {
-        box.innerHTML = `<p class="text-gray-500">尚未建立任何小組別，請先在下方新增小組別</p>`;
-        return;
-      }
-      box.innerHTML = customGroups.map(g => {
-        const currentMacro = g.macroType === 'station' ? 'station' : 'function';
-        const isChecked = currentMacro === assignMacroTarget;
-        const otherBadge = !isChecked
-          ? `<span class="text-[10px] text-gray-400 ml-auto">目前：${MACRO_GROUP_META[currentMacro].label}</span>`
-          : `<span class="text-[10px] text-emerald-400 ml-auto">已加入</span>`;
-        return `
-          <label class="flex items-center gap-2 p-1.5 rounded hover:bg-gray-700/70 cursor-pointer">
-            <input type="checkbox" name="macro-assign-chk" value="${escapeHtml(g.id)}" ${isChecked ? 'checked' : ''} class="rounded text-amber-500">
-            <span class="text-gray-100 font-bold truncate">${escapeHtml(g.name)}</span>
-            <span class="text-[10px] text-gray-400">(${(g.routeKeys || []).length}線)</span>
-            ${otherBadge}
-          </label>
-        `;
-      }).join('');
-    }
-
-    window.saveMacroGroupAssignments = async () => {
-      if (customGroups.length === 0) return showToast("⚠️ 尚未建立任何小組別", true);
-      const checkedIds = new Set(
-        Array.from(document.querySelectorAll('input[name="macro-assign-chk"]:checked')).map(el => el.value)
-      );
-      const otherMacro = assignMacroTarget === 'function' ? 'station' : 'function';
-
-      const updatedGroups = customGroups.map(g => {
-        if (checkedIds.has(g.id)) {
-          return { ...g, macroType: assignMacroTarget };
-        }
-        if ((g.macroType || 'function') === assignMacroTarget) {
-          return { ...g, macroType: otherMacro };
-        }
-        return g;
-      });
-
-      await syncSettingsToCloud(savedRoutes, updatedGroups);
-      renderMacroAssignChecklist();
-      renderExistingGroupsList();
-      showToast(`✅ 已更新「${MACRO_GROUP_META[assignMacroTarget].label}」內的小組別`);
-    };
-
-    function renderGroupChecklist(selectedKeys = []) {
-      const box = document.getElementById('group-routes-checklist');
-      if (savedRoutes.length === 0) {
-        box.innerHTML = `<p class="text-gray-500">請先在「定位搜站 / 管理」新增巴士路線</p>`;
-        return;
-      }
-      const set = new Set(selectedKeys);
-      box.innerHTML = savedRoutes.map(r => {
-        const key = getRouteKey(r);
-        const dest = r.dest || destCache[key] || '';
-        const destText = dest ? `往 ${escapeHtml(dest)}` : (r.dir === 'I' ? '回程' : '去程');
-        return `
-          <label class="flex items-center gap-2 p-1.5 rounded hover:bg-gray-700/70 cursor-pointer">
-            <input type="checkbox" name="group-route-chk" value="${escapeHtml(key)}" ${set.has(key) ? 'checked' : ''} class="rounded text-indigo-500">
-            <span class="kmb-red text-white font-bold px-1.5 py-0.5 rounded text-[11px]">${escapeHtml(r.route)}</span>
-            <span class="text-gray-200 truncate">${destText} · ${escapeHtml(simplifyStopName(r.stopName))}</span>
-          </label>
-        `;
-      }).join('');
-    }
-
-    function setGroupFormMacroRadio(macroType) {
-      const targetVal = macroType === 'station' ? 'station' : 'function';
-      document.querySelectorAll('input[name="group-macro-type"]').forEach(el => {
-        el.checked = (el.value === targetVal);
-      });
-    }
-
-    function getSelectedFormMacroRadio() {
-      const checked = document.querySelector('input[name="group-macro-type"]:checked');
-      return checked && checked.value === 'station' ? 'station' : 'function';
-    }
-
-    window.resetGroupForm = (defaultMacro = 'function') => {
-      document.getElementById('edit-group-id').value = '';
-      document.getElementById('group-form-title').innerText = '➕ 新增小組別';
-      document.getElementById('group-reset-btn').classList.add('hidden');
-      document.getElementById('group-name-input').value = '';
-      setGroupFormMacroRadio(defaultMacro);
-      renderGroupChecklist([]);
-    };
-
-    window.editCustomGroup = (groupId) => {
-      const g = customGroups.find(x => x.id === groupId);
-      if (!g) return;
-      document.getElementById('edit-group-id').value = g.id;
-      document.getElementById('group-form-title').innerText = `✏️ 編輯小組別：${g.name}`;
-      document.getElementById('group-reset-btn').classList.remove('hidden');
-      document.getElementById('group-name-input').value = g.name;
-      setGroupFormMacroRadio(g.macroType || 'function');
-      renderGroupChecklist(g.routeKeys || []);
-    };
-
-    window.saveCustomGroup = async () => {
-      const name = document.getElementById('group-name-input').value.trim();
-      if (!name) return showToast("⚠️ 請輸入小組別名稱", true);
-
-      const macroType = getSelectedFormMacroRadio();
-      const checkedKeys = Array.from(document.querySelectorAll('input[name="group-route-chk"]:checked')).map(el => el.value);
-      if (checkedKeys.length === 0) return showToast("⚠️ 請至少勾選一條巴士路線", true);
-
-      const editId = document.getElementById('edit-group-id').value;
-      const existingGroup = editId ? customGroups.find(g => g.id === editId) : null;
-
-      let orderedKeys = checkedKeys;
-      if (existingGroup && Array.isArray(existingGroup.routeKeys)) {
-        const checkedSet = new Set(checkedKeys);
-        const kept = existingGroup.routeKeys.filter(k => checkedSet.has(k));
-        const keptSet = new Set(kept);
-        const added = checkedKeys.filter(k => !keptSet.has(k));
-        orderedKeys = [...kept, ...added];
-      }
-
-      const groupObj = {
-        id: editId || ('grp_' + Date.now()),
-        name,
-        macroType,
-        routeKeys: orderedKeys
-      };
-
-      const updatedGroups = editId
-        ? customGroups.map(g => g.id === editId ? groupObj : g)
-        : [...customGroups, groupObj];
-
-      activeGroupFilter = groupObj.id;
-      persistActiveGroupChoice(groupObj.id);
-      if (activeMacroGroup && activeMacroGroup !== macroType) {
-        persistActiveMacroChoice(macroType);
-      }
-      await syncSettingsToCloud(savedRoutes, updatedGroups);
-      resetGroupForm(macroType);
-      renderMacroAssignChecklist();
-      renderExistingGroupsList();
-      showToast(`💾 已儲存「${name}」（${MACRO_GROUP_META[macroType].label}）`);
-    };
-
-    window.moveCustomGroup = async (idx, direction) => {
-      const updated = [...customGroups];
-      if (direction === 'top' && idx > 0) {
-        const [item] = updated.splice(idx, 1);
-        updated.unshift(item);
-      } else if (direction === 'up' && idx > 0) {
-        [updated[idx - 1], updated[idx]] = [updated[idx], updated[idx - 1]];
-      } else if (direction === 'down' && idx < updated.length - 1) {
-        [updated[idx + 1], updated[idx]] = [updated[idx], updated[idx + 1]];
-      } else {
-        return;
-      }
-      await syncSettingsToCloud(savedRoutes, updated);
-      renderMacroAssignChecklist();
-      renderExistingGroupsList();
-      showToast("✅ 已更新小組別排序");
-    };
-
-    window.deleteCustomGroup = async (groupId) => {
-      const updatedGroups = customGroups.filter(g => g.id !== groupId);
-      if (activeGroupFilter === groupId) {
-        activeGroupFilter = 'auto';
-        persistActiveGroupChoice('auto');
-        detectAutoBusStop(false);
-      }
-      if (lastOpenedNamedGroupId === groupId) {
-        lastOpenedNamedGroupId = '';
-        localStorage.removeItem(LAST_OPENED_NAMED_GROUP_KEY);
-      }
-      await syncSettingsToCloud(savedRoutes, updatedGroups);
-      renderMacroAssignChecklist();
-      renderExistingGroupsList();
-      showToast("🗑️ 已刪除小組別");
-    };
-
-    function renderExistingGroupsList() {
-      const listEl = document.getElementById('existing-groups-list');
-      if (customGroups.length === 0) {
-        listEl.innerHTML = `<p class="text-gray-500">尚未建立任何小組別</p>`;
-        return;
-      }
-      listEl.innerHTML = customGroups.map((g, idx) => {
-        const isStation = g.macroType === 'station';
-        const macroBadge = isStation
-          ? `<span class="text-[10px] bg-teal-500/20 text-teal-300 border border-teal-500/40 px-1.5 py-0.5 rounded font-bold">🚏 車站組別</span>`
-          : `<span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-1.5 py-0.5 rounded font-bold">📂 功能組別</span>`;
-
-        return `
-          <div class="bg-gray-900 p-2.5 rounded-xl border border-gray-700 flex justify-between items-center gap-2">
-            <div class="min-w-0">
-              <div class="font-bold text-gray-100 flex items-center gap-1.5 flex-wrap">
-                <span class="text-gray-400">${idx + 1}.</span>
-                <span>${escapeHtml(g.name)}</span>
-                ${macroBadge}
-              </div>
-              <div class="text-[11px] text-gray-400 mt-0.5 pl-4">包含 ${(g.routeKeys || []).length} 條路線</div>
-            </div>
-            <div class="flex items-center gap-1 flex-shrink-0">
-              <button onclick="moveCustomGroup(${idx}, 'top')" ${idx === 0 ? 'disabled' : ''}
-                class="bg-gray-800 disabled:opacity-30 px-1.5 py-1 rounded text-[10px] font-bold text-amber-300">置頂</button>
-              <button onclick="moveCustomGroup(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''}
-                class="bg-gray-800 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▲</button>
-              <button onclick="moveCustomGroup(${idx}, 'down')" ${idx === customGroups.length - 1 ? 'disabled' : ''}
-                class="bg-gray-800 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▼</button>
-              <button onclick="editCustomGroup('${escapeJs(g.id)}')" class="bg-gray-800 hover:bg-gray-700 text-sky-300 px-2 py-1 rounded">編輯</button>
-              <button onclick="deleteCustomGroup('${escapeJs(g.id)}')" class="text-red-400 px-1.5 py-1">刪除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // ==========================================
-    // 10. GPS 即時定位搜站、直接記賬 & 加入組別儲存路線 (自動儲存 lat / long 座標)
-    // ==========================================
-    function getDistanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    async function getAllKmbStopsCached() {
-      const cached = JSON.parse(localStorage.getItem(STOPS_CACHE_KEY) || 'null');
-      if (cached && (Date.now() - cached.ts < 7 * 86400 * 1000) && Array.isArray(cached.data)) {
-        return cached.data;
-      }
-      const res = await fetch('https://data.etabus.gov.hk/v1/transport/kmb/stop');
-      const json = await res.json();
-      const stops = json.data || [];
-      try {
-        localStorage.setItem(STOPS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: stops }));
-      } catch { /* 略過 */ }
-      return stops;
-    }
-
-    function populateStep3GroupSelect() {
-      const sel = document.getElementById('new-route-group');
-      if (!sel) return;
-      const prevVal = sel.value;
-      const baseOpt = `<option value="">📁 儲存時加入小組別（選填：不加入組別）</option>`;
-      const groupOpts = customGroups.map(g => {
-        const mInfo = MACRO_GROUP_META[g.macroType || 'function'];
-        return `<option value="${escapeHtml(g.id)}">${mInfo.icon} [${mInfo.label}] ${escapeHtml(g.name)}</option>`;
-      }).join('');
-      sel.innerHTML = baseOpt + groupOpts;
-      if (prevVal && customGroups.some(g => g.id === prevVal)) {
-        sel.value = prevVal;
-      }
-    }
-
-    function renderNearbyGroupedRoutesList() {
-      const box = document.getElementById('nearby-routes-list');
-      const routeList = Object.values(nearbyGroupedRoutes).sort((a, b) => a.minDist - b.minDist);
-
-      if (routeList.length === 0) {
-        box.innerHTML = `<p class="text-amber-400">附近車站暫無營運中路線，請改用下方手動搜尋。</p>`;
-        return;
-      }
-
-      box.innerHTML = routeList.map(g => {
-        const fareInfo = lookupOfficialFare(g.route, g.dir, g.stops[0]?.seq);
-        const fareTag = fareInfo ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>` : '';
-        return `
-          <button onclick="selectNearbyRoute('${escapeJs(g.key)}')"
-            class="w-full flex justify-between items-center bg-gray-800 hover:bg-gray-700 p-2.5 rounded-lg border border-gray-700 text-left active:scale-98">
-            <div class="min-w-0 pr-2">
-              <div class="flex items-center gap-1.5">
-                <span class="kmb-red text-white font-extrabold px-1.5 py-0.5 rounded">${escapeHtml(g.route)}</span>
-                <span class="text-gray-100 font-medium truncate">往 ${escapeHtml(g.dest)}</span>
-                ${fareTag}
-              </div>
-              <div class="text-[11px] text-gray-400 mt-0.5">
-                附近 ${g.stops.length} 個站 · 最近「${escapeHtml(simplifyStopName(g.stops[0].stopName))}」
-              </div>
-            </div>
-            <span class="text-sky-400 font-bold flex-shrink-0">最近 ${g.minDist}m ➔</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    window.findNearbyRoutes = () => {
-      const box = document.getElementById('nearby-routes-list');
-      document.getElementById('route-stops-box').classList.add('hidden');
-      currentSelectedNearbyKey = null;
-      isFullStopsExpanded = false;
-
-      if (!navigator.geolocation) {
-        box.innerHTML = `<p class="text-red-400">瀏覽器不支援 GPS 定位</p>`;
-        return;
-      }
-
-      box.innerHTML = `<p class="text-sky-300">📡 正在取得 GPS 座標並彙整 1 公里內九巴路線...</p>`;
-
-      navigator.geolocation.getCurrentPosition(async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          lastUserCoords = { lat: latitude, lng: longitude };
-
-          const allStops = await getAllKmbStopsCached();
-          const nearbyStops = allStops
-            .map(s => ({
-              ...s,
-              dist: Math.round(getDistanceMeters(latitude, longitude, parseFloat(s.lat), parseFloat(s.long)))
-            }))
-            .filter(s => !isNaN(s.dist) && s.dist <= 1000)
-            .sort((a, b) => a.dist - b.dist)
-            .slice(0, 15);
-
-          if (nearbyStops.length === 0) {
-            box.innerHTML = `<p class="text-amber-400">附近 1 公里內搵唔到九巴站，請改用下方手動搜尋。</p>`;
-            return;
-          }
-
-          const grouped = {};
-          const now = new Date();
-
-          await Promise.all(nearbyStops.map(async (stopObj) => {
-            try {
-              const res = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${stopObj.stop}`);
-              const json = await res.json();
-              const stopItems = {};
-
-              (json.data || []).forEach(item => {
-                const key = `${item.route}_${item.dir}`;
-                if (!stopItems[key]) {
-                  stopItems[key] = {
-                    route: item.route,
-                    dir: item.dir,
-                    dest: item.dest_tc || '',
-                    seq: item.seq,
-                    stopId: stopObj.stop,
-                    stopName: stopObj.name_tc,
-                    dist: stopObj.dist,
-                    etas: []
-                  };
-                }
-                if (item.eta && stopItems[key].etas.length < 2) {
-                  const mins = Math.max(0, Math.round((new Date(item.eta) - now) / 60000));
-                  stopItems[key].etas.push(mins === 0 ? '即到' : `${mins}分`);
-                }
-              });
-
-              Object.entries(stopItems).forEach(([key, entry]) => {
-                if (!grouped[key]) {
-                  grouped[key] = {
-                    key,
-                    route: entry.route,
-                    dir: entry.dir,
-                    dest: entry.dest,
-                    minDist: entry.dist,
-                    stops: []
-                  };
-                }
-                grouped[key].stops.push(entry);
-                if (entry.dist < grouped[key].minDist) {
-                  grouped[key].minDist = entry.dist;
-                }
-              });
-            } catch { /* 略過 */ }
-          }));
-
-          Object.values(grouped).forEach(g => {
-            g.stops.sort((a, b) => a.dist - b.dist);
-          });
-
-          nearbyGroupedRoutes = grouped;
-          renderNearbyGroupedRoutesList();
-        } catch (e) {
-          box.innerHTML = `<p class="text-red-400">定位彙整失敗：${e.message}</p>`;
-        }
-      }, (err) => {
-        box.innerHTML = `<p class="text-red-400">定位失敗 (${err.message})，請確認已允許 Safari 存取位置。</p>`;
-      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
-    };
-
-    window.selectNearbyRoute = async (key) => {
-      const group = nearbyGroupedRoutes[key];
-      if (!group) return;
-      currentSelectedNearbyKey = key;
-      isFullStopsExpanded = false;
-      renderStep2Stops();
-      const updated = await ensureRouteStopFaresLoaded(group.route, group.dir);
-      if (updated && currentSelectedNearbyKey === key) {
-        renderStep2Stops();
-        renderNearbyGroupedRoutesList();
-      }
-    };
-
-    window.toggleFullRouteStops = () => {
-      if (!currentSelectedNearbyKey) return;
-      isFullStopsExpanded = !isFullStopsExpanded;
-      renderStep2Stops();
-    };
-
-    async function renderStep2Stops() {
-      const group = nearbyGroupedRoutes[currentSelectedNearbyKey];
-      if (!group) return;
-
-      const box = document.getElementById('route-stops-box');
-      const title = document.getElementById('selected-route-title');
-      const list = document.getElementById('route-stops-list');
-      const toggleBtn = document.getElementById('toggle-full-stops-btn');
-
-      box.classList.remove('hidden');
-      title.innerText = `${group.route} (往 ${group.dest})`;
-      toggleBtn.innerText = isFullStopsExpanded ? '縮合全線車站' : '展開全線車站';
-
-      if (!isFullStopsExpanded) {
-        const renderCollapsed = (etaMap = null) => {
-          list.innerHTML = group.stops.map(s => {
-            const fareInfo = lookupOfficialFare(group.route, group.dir, s.seq);
-            const fareBadge = fareInfo
-              ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>`
-              : `<span class="text-gray-400">待確認</span>`;
-            const liveEtas = (etaMap && s.seq) ? (etaMap[`${group.dir}_${s.seq}`] || s.etas) : s.etas;
-            const etaBadge = liveEtas && liveEtas.length
-              ? `<span class="text-amber-300 font-bold">⏱️ ${liveEtas.join(' / ')}</span>`
-              : `<span class="text-gray-500">暫無班次</span>`;
-            const cleanName = simplifyStopName(s.stopName);
-
-            return `
-              <div class="flex justify-between items-center bg-gray-800 p-2 rounded-lg border border-gray-700 gap-2">
-                <div class="min-w-0">
-                  <div class="text-gray-100 font-medium truncate">
-                    <span class="text-sky-400 font-bold mr-1">[${s.dist}m]</span>${s.seq ? `${s.seq}. ` : ''}${escapeHtml(cleanName)}
-                  </div>
-                  <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
-                    <span>正價：${fareBadge}</span>
-                    <span>${etaBadge}</span>
-                  </div>
-                </div>
-                <button onclick="selectStopAndAutoFill('${escapeJs(s.stopId)}', '${escapeJs(cleanName)}', '${escapeJs(group.route)}', '${group.dir}', '${s.seq || ''}', '${escapeJs(group.dest)}')"
-                  class="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 rounded text-white font-bold flex-shrink-0">
-                  選用
-                </button>
-              </div>
-            `;
-          }).join('');
-        };
-
-        renderCollapsed();
-        const freshEtaMap = await fetchRouteEtaMapBySeq(group.route);
-        if (!isFullStopsExpanded && currentSelectedNearbyKey === group.key) {
-          renderCollapsed(freshEtaMap);
-        }
-      } else {
-        list.innerHTML = `<p class="text-gray-400">正在載入全線車站距離及實時到站時間...</p>`;
-        try {
-          const dirParam = group.dir === 'I' ? 'inbound' : 'outbound';
-          const [stopRes, allStops, etaMap] = await Promise.all([
-            fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${group.route}/${dirParam}/1`).then(r => r.json()),
-            getAllKmbStopsCached(),
-            fetchRouteEtaMapBySeq(group.route),
-            ensureRouteStopFaresLoaded(group.route, group.dir)
-          ]);
-
-          if (!isFullStopsExpanded || currentSelectedNearbyKey !== group.key) return;
-
-          const stopCoordMap = {};
-          allStops.forEach(st => { stopCoordMap[st.stop] = st; });
-
-          const rows = (stopRes.data || []).map(item => {
-            const st = stopCoordMap[item.stop] || {};
-            const cleanName = simplifyStopName(st.name_tc || item.stop);
-            let dist = null;
-            if (lastUserCoords && st.lat && st.long) {
-              dist = Math.round(getDistanceMeters(lastUserCoords.lat, lastUserCoords.lng, parseFloat(st.lat), parseFloat(st.long)));
-            }
-            const fareInfo = lookupOfficialFare(group.route, group.dir, item.seq);
-            const distTag = dist !== null
-              ? `<span class="${dist <= 1000 ? 'text-sky-400 font-bold' : 'text-gray-400'} mr-1">[${dist >= 1000 ? (dist / 1000).toFixed(1) + 'km' : dist + 'm'}]</span>`
-              : '';
-            const fareTag = fareInfo
-              ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>`
-              : `<span class="text-gray-400">待確認</span>`;
-            const etas = etaMap[`${group.dir}_${item.seq}`] || [];
-            const etaTag = etas.length
-              ? `<span class="text-amber-300 font-bold">⏱️ ${etas.join(' / ')}</span>`
-              : `<span class="text-gray-500">暫無班次</span>`;
-
-            return `
-              <div class="flex justify-between items-center bg-gray-800 p-2 rounded-lg border border-gray-700 gap-2">
-                <div class="min-w-0">
-                  <div class="truncate text-gray-100 font-medium">
-                    ${distTag}${item.seq}. ${escapeHtml(cleanName)}
-                  </div>
-                  <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
-                    <span>正價：${fareTag}</span>
-                    <span>${etaTag}</span>
-                  </div>
-                </div>
-                <button onclick="selectStopAndAutoFill('${escapeJs(item.stop)}', '${escapeJs(cleanName)}', '${escapeJs(group.route)}', '${group.dir}', '${item.seq}', '${escapeJs(group.dest)}')"
-                  class="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 rounded text-white font-bold flex-shrink-0">
-                  選用
-                </button>
-              </div>
-            `;
-          });
-
-          list.innerHTML = rows.join('') || `<p class="text-gray-400">暫無車站資料</p>`;
-        } catch {
-          list.innerHTML = `<p class="text-red-400">載入全線車站失敗</p>`;
-        }
-      }
-    }
-
-    window.lookupKmbStopsManual = async () => {
-      const route = document.getElementById('search-route-input').value.trim().toUpperCase();
-      const dir = document.getElementById('search-dir-input').value;
-      const resultBox = document.getElementById('manual-stop-results');
-      if (!route) return;
-
-      resultBox.innerHTML = `<p class="text-gray-400">正在搜尋沿途車站及官方正價...</p>`;
-      try {
-        const dirCode = dir === 'outbound' ? 'O' : 'I';
-        const [res, allStops, etaMap, destTc] = await Promise.all([
-          fetch(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${dir}/1`),
-          getAllKmbStopsCached(),
-          fetchRouteEtaMapBySeq(route),
-          fetchRouteDestTc(route, dirCode),
-          ensureRouteStopFaresLoaded(route, dirCode)
-        ]);
-        const json = await res.json();
-        if (!json.data || json.data.length === 0) {
-          resultBox.innerHTML = `<p class="text-red-400">搵唔到該路線資料</p>`;
-          return;
-        }
-
-        const stopMap = {};
-        allStops.forEach(s => { stopMap[s.stop] = s; });
-
-        const stopsHtml = json.data.map((item) => {
-          const st = stopMap[item.stop] || {};
-          const cleanName = simplifyStopName(st.name_tc || item.stop);
-          const fareInfo = lookupOfficialFare(route, dirCode, item.seq);
-          const fareTag = fareInfo
-            ? `<span class="text-emerald-400 font-bold">$${fareInfo.fare.toFixed(1)}</span>`
-            : `<span class="text-gray-400">待確認</span>`;
-          let distTag = '';
-          if (lastUserCoords && st.lat && st.long) {
-            const d = Math.round(getDistanceMeters(lastUserCoords.lat, lastUserCoords.lng, parseFloat(st.lat), parseFloat(st.long)));
-            distTag = `<span class="text-sky-400 mr-1">[${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}]</span>`;
-          }
-          const etas = etaMap[`${dirCode}_${item.seq}`] || [];
-          const etaTag = etas.length
-            ? `<span class="text-amber-300 font-bold">⏱️ ${etas.join(' / ')}</span>`
-            : `<span class="text-gray-500">暫無班次</span>`;
-
-          return `
-            <div class="flex justify-between items-center bg-gray-800 p-2 rounded border border-gray-700 gap-2">
-              <div class="min-w-0">
-                <div class="truncate text-gray-100 font-medium">${distTag}${item.seq}. ${escapeHtml(cleanName)}</div>
-                <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
-                  <span>正價：${fareTag}</span>
-                  <span>${etaTag}</span>
-                </div>
-              </div>
-              <button onclick="selectStopAndAutoFill('${escapeJs(item.stop)}', '${escapeJs(cleanName)}', '${escapeJs(route)}', '${dirCode}', '${item.seq}', '${escapeJs(destTc)}')" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded text-white font-bold flex-shrink-0">選用</button>
-            </div>
-          `;
-        });
-        resultBox.innerHTML = stopsHtml.join('');
-      } catch {
-        resultBox.innerHTML = `<p class="text-red-400">查詢出錯</p>`;
-      }
-    };
-
-    window.selectStopAndAutoFill = async (stopId, name, route, dir, seq = '', dest = '') => {
-      setStep3DrawerExpanded(true);
-      document.getElementById('new-route').value = route;
-      document.getElementById('new-stop-name').value = simplifyStopName(name);
-      document.getElementById('new-dest-name').value = dest;
-      document.getElementById('new-stop-id').value = stopId;
-      document.getElementById('new-dir').value = dir;
-      document.getElementById('new-stop-seq').value = seq;
-
-      const fareInput = document.getElementById('new-fare');
-      const sourceBadge = document.getElementById('fare-source-badge');
-
-      let official = lookupOfficialFare(route, dir, seq);
-      if (!official) {
-        sourceBadge.className = "text-[10px] text-sky-400";
-        sourceBadge.innerText = "⏳ 正在查詢官方正價...";
-        await ensureRouteStopFaresLoaded(route, dir);
-        official = lookupOfficialFare(route, dir, seq);
-      }
-
-      if (official) {
-        fareInput.value = official.fare.toFixed(1);
-        sourceBadge.className = "text-[10px] text-emerald-400 font-bold";
-        sourceBadge.innerText = `✅ 已自動填入官方${official.type}`;
-        showToast(`✅ 已選取 ${route}（官方正價 $${official.fare.toFixed(1)}）`);
-      } else {
-        const past = [...savedRoutes, ...offlineQueue, ...cloudTrips].find(x => x.route === route && x.fare);
-        if (past) {
-          fareInput.value = past.fare;
-          sourceBadge.className = "text-[10px] text-amber-400";
-          sourceBadge.innerText = "已帶入歷史紀錄車資";
-        } else {
-          fareInput.value = '';
-          sourceBadge.className = "text-[10px] text-gray-400";
-          sourceBadge.innerText = "查無官方定價，請手動輸入";
-        }
-        showToast(`已選取 ${route} (${simplifyStopName(name)})`);
-      }
-    };
-
-    window.openSettingsWithStopPrefill = (stopId, name, route, dir, seq = '', dest = '') => {
-      populateStep3GroupSelect();
-      setSavedRoutesDrawerExpanded(false);
-      document.getElementById('settings-modal').classList.remove('hidden');
-      initOfficialFares();
-      selectStopAndAutoFill(stopId, name, route, dir, seq, dest);
-    };
-
-    window.autoFillOfficialFareFromInput = async () => {
-      const route = document.getElementById('new-route').value.trim().toUpperCase();
-      const dir = document.getElementById('new-dir').value;
-      const seq = document.getElementById('new-stop-seq').value;
-      if (!route) return;
-
-      let official = lookupOfficialFare(route, dir, seq);
-      if (!official && route.length >= 2) {
-        await ensureRouteStopFaresLoaded(route, dir);
-        official = lookupOfficialFare(route, dir, seq);
-      }
-      const sourceBadge = document.getElementById('fare-source-badge');
-
-      if (official) {
-        document.getElementById('new-fare').value = official.fare.toFixed(1);
-        sourceBadge.className = "text-[10px] text-emerald-400 font-bold";
-        sourceBadge.innerText = `✅ 已自動填入官方${official.type}`;
-      }
-    };
-
-    function resetStep3Form() {
-      document.getElementById('new-route').value = '';
-      document.getElementById('new-fare').value = '';
-      document.getElementById('new-stop-name').value = '';
-      document.getElementById('new-dest-name').value = '';
-      document.getElementById('new-stop-id').value = '';
-      document.getElementById('new-stop-seq').value = '';
-      document.getElementById('new-route-group').value = '';
-      document.getElementById('fare-source-badge').innerText = '';
-    }
-
-    window.logTripDirectlyFromStep3 = async () => {
-      const route = document.getElementById('new-route').value.trim().toUpperCase();
-      const fare = parseFloat(document.getElementById('new-fare').value);
-      const stopName = simplifyStopName(document.getElementById('new-stop-name').value.trim());
-
-      if (!route || isNaN(fare)) return showToast("⚠️ 請填寫路線及正價收費", true);
-
-      await window.logTripNow(route, fare, stopName, true);
-      resetStep3Form();
-      closeSettings();
-      showToast(`✅ 已直接記賬 ${route} (+$${fare.toFixed(1)})`);
-    };
-
-    window.addCustomRoute = async () => {
-      const route = document.getElementById('new-route').value.trim().toUpperCase();
-      const fare = parseFloat(document.getElementById('new-fare').value);
-      const stopName = simplifyStopName(document.getElementById('new-stop-name').value.trim()) || '自訂車站';
-      let dest = document.getElementById('new-dest-name').value.trim();
-      const stopId = document.getElementById('new-stop-id').value.trim().toUpperCase();
-      const dir = document.getElementById('new-dir').value;
-      const targetGroupId = document.getElementById('new-route-group').value;
-
-      if (!route || isNaN(fare)) return showToast("⚠️ 請填寫路線及正價收費", true);
-
-      if (!dest) {
-        dest = await fetchRouteDestTc(route, dir);
-      }
-
-      let lat = null;
-      let long = null;
-      if (stopId) {
-        try {
-          const allStops = await getAllKmbStopsCached();
-          const matchedStop = allStops.find(s => s.stop === stopId);
-          if (matchedStop && matchedStop.lat && matchedStop.long) {
-            const pLat = parseFloat(matchedStop.lat);
-            const pLng = parseFloat(matchedStop.long);
-            if (!isNaN(pLat) && !isNaN(pLng)) {
-              lat = pLat;
-              long = pLng;
-            }
-          }
-        } catch { /* 略過 */ }
-      }
-
-      const newRouteObj = {
-        id: 'r_' + Date.now(),
-        route,
-        fare,
-        stopName,
-        dest,
-        stopId,
-        dir,
-        ...(lat !== null ? { lat } : {}),
-        ...(long !== null ? { long } : {})
-      };
-
-      const updatedRoutes = [...savedRoutes, newRouteObj];
-      let updatedGroups = customGroups;
-      let joinedGroupName = '';
-
-      if (targetGroupId) {
-        updatedGroups = customGroups.map(g => {
-          if (g.id === targetGroupId) {
-            joinedGroupName = g.name;
-            const existingKeys = Array.isArray(g.routeKeys) ? g.routeKeys : [];
-            return { ...g, routeKeys: [...existingKeys, newRouteObj.id] };
-          }
-          return g;
-        });
-      }
-
-      await syncSettingsToCloud(updatedRoutes, updatedGroups);
-      resetStep3Form();
-
-      showToast(joinedGroupName
-        ? `💾 已儲存路線並加入「${joinedGroupName}」`
-        : "💾 已儲存路線並同步至手錶");
-      closeSettings();
-    };
-
-    window.moveSavedRouteGlobal = async (idx, direction) => {
-      const updated = [...savedRoutes];
-      if (direction === 'up' && idx > 0) {
-        [updated[idx - 1], updated[idx]] = [updated[idx], updated[idx - 1]];
-      } else if (direction === 'down' && idx < updated.length - 1) {
-        [updated[idx + 1], updated[idx]] = [updated[idx], updated[idx + 1]];
-      } else {
-        return;
-      }
-      await syncSettingsToCloud(updated, customGroups);
-    };
-
-    function renderManageList() {
-      const manageList = document.getElementById('manage-routes-list');
-      const countPill = document.getElementById('saved-routes-count-pill');
-      if (countPill) countPill.innerText = `${savedRoutes.length} 條`;
-
-      if (savedRoutes.length === 0) {
-        manageList.innerHTML = `<p class="text-gray-500">暫無已儲存路線</p>`;
-        return;
-      }
-      manageList.innerHTML = savedRoutes.map((r, idx) => {
-        const destText = r.dest ? `往 ${escapeHtml(r.dest)}` : (r.dir === 'I' ? '回程' : '去程');
-        const routeKey = getRouteKey(r);
-        const matchedGroups = customGroups.filter(g => Array.isArray(g.routeKeys) && g.routeKeys.includes(routeKey));
-        const hasCoords = typeof r.lat === 'number' && typeof r.long === 'number';
-        const coordBadge = hasCoords
-          ? `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded font-medium">📍GPS已就緒</span>`
-          : '';
-        const groupsHtml = matchedGroups.length > 0
-          ? `<div class="flex items-center gap-1 flex-wrap pl-4 mt-1">${coordBadge}${matchedGroups.map(g => {
-              const mInfo = MACRO_GROUP_META[g.macroType || 'function'];
-              const pillColor = g.macroType === 'station'
-                ? 'bg-teal-500/20 text-teal-300 border-teal-500/30'
-                : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30';
-              return `<span class="text-[10px] ${pillColor} border px-1.5 py-0.5 rounded font-medium">${mInfo.icon} ${escapeHtml(g.name)}</span>`;
-            }).join('')}</div>`
-          : `<div class="flex items-center gap-1 flex-wrap pl-4 mt-0.5">${coordBadge}<span class="text-[10px] text-gray-500">📁 未加入組別</span></div>`;
-
-        return `
-          <div class="flex justify-between items-center bg-gray-800/80 p-2 rounded-lg border border-gray-700/80 gap-2">
-            <div class="min-w-0">
-              <div class="truncate">
-                <b class="text-gray-400 mr-1">${idx + 1}.</b>
-                <b>${escapeHtml(r.route)}</b> ${destText} <span class="text-emerald-400">($${r.fare})</span>
-              </div>
-              <div class="text-[11px] text-gray-400 truncate pl-4">上車站：${escapeHtml(simplifyStopName(r.stopName))}</div>
-              ${groupsHtml}
-            </div>
-            <div class="flex items-center gap-1 flex-shrink-0">
-              <button onclick="moveSavedRouteGlobal(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''}
-                class="bg-gray-700 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▲</button>
-              <button onclick="moveSavedRouteGlobal(${idx}, 'down')" ${idx === savedRoutes.length - 1 ? 'disabled' : ''}
-                class="bg-gray-700 disabled:opacity-30 px-2 py-1 rounded text-gray-200 font-bold">▼</button>
-              <button onclick="removeRoute(${idx})" class="text-red-400 px-2 py-1 font-bold">刪除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.removeRoute = async (idx) => {
-      const target = savedRoutes[idx];
-      const targetKey = target ? getRouteKey(target) : '';
-      const updatedRoutes = savedRoutes.filter((_, i) => i !== idx);
-      const updatedGroups = customGroups.map(g => ({
-        ...g,
-        routeKeys: (g.routeKeys || []).filter(k => k !== targetKey)
-      }));
-      await syncSettingsToCloud(updatedRoutes, updatedGroups);
-      showToast("🗑️ 已移除路線");
-    };
-
-    window.openSettings = () => {
-      populateStep3GroupSelect();
-      renderManageList();
-      setStep3DrawerExpanded(false);
-      setSavedRoutesDrawerExpanded(false);
-      document.getElementById('settings-modal').classList.remove('hidden');
-      initOfficialFares();
-      findNearbyRoutes();
-    };
-    window.closeSettings = () => document.getElementById('settings-modal').classList.add('hidden');
-
-    // ==========================================
-    // 初始化執行（若帶 ?octopus=1 則即時執行巴士 $0 或額外交通開支自動記帳）
-    // ==========================================
+    // 初始化
     updateCycleHeaderLabels();
     ensureTripsSubscription(true);
-    initOfficialFares();
+    recalculateAndRenderAll();
     renderGroupTabs();
     renderUnifiedRouteCards();
-    recalculateAndRenderAll();
-    flushOfflineTripsToCloud();
-
-    if (activeGroupFilter === 'auto') {
-      detectAutoBusStop(false);
-    } else {
-      refreshAllEtas();
-    }
-
-    if (isOctopusTrigger && !octopusHandled) {
-      octopusHandled = true;
-      handleOctopusBusZeroAutoTap();
-    }
+    initOfficialFares(false);
   </script>
 </body>
 </html>
