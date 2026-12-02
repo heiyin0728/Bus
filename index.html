@@ -127,7 +127,7 @@
         <span id="trip-count" class="text-gray-400">共 0 程</span>
       </div>
 
-      <!-- 車費回贈後成本 ($722.67 / $689.33) 回本進度列 -->
+      <!-- 車費回贈後成本 ($722.67 / $1278.67) 回本進度列 -->
       <div class="flex justify-between text-xs text-sky-300 mt-1 pt-1 border-t border-gray-700/60">
         <span id="rebate-diff-text">回贈後仲差 $722.67 回本</span>
         <span class="text-sky-300/90 font-medium">回贈後成本 $<span id="rebate-cost-display">722.67</span></span>
@@ -198,7 +198,7 @@
       </div>
     </section>
 
-    <!-- 3. 實時到站 ＆ 一鍵打卡入帳 (50m巴士站自動定位 + 無滑動組別列 + 組別/路線排序 + 最後開啟組別) -->
+    <!-- 3. 實時到站 ＆ 一鍵打卡入帳 (50m巴士站自動定位 + 兩大組別 + 小組別列 + 組別/路線排序) -->
     <section id="unified-route-section" class="bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-700">
       <div class="flex justify-between items-center mb-2 gap-2">
         <h2 class="text-base font-bold truncate">⏱️ 實時到站 ＆ 一鍵打卡</h2>
@@ -217,10 +217,13 @@
 
       <!-- 排序模式提示列（僅在排序模式顯示） -->
       <div id="sort-mode-banner" class="hidden mb-2 bg-amber-500/15 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-300 font-bold">
-        ⇅ 排序模式：點組別旁 ◀ ▶ 調整組別順序；點路線旁 置頂 / ▲ / ▼ 調整路線順序
+        ⇅ 排序模式：點組別旁 ◀ ▶ 調整小組別順序；點路線旁 置頂 / ▲ / ▼ 調整路線順序
       </div>
 
-      <!-- 自動定位 (50m) ＆ 自訂組別選擇列 -->
+      <!-- 大組別切換列：功能組別 / 車站組別 -->
+      <div id="macro-group-tabs-bar" class="grid grid-cols-2 gap-2 pb-2 mb-2 border-b border-gray-700/70"></div>
+
+      <!-- 自動定位 (50m) ＆ 小組別選擇列 -->
       <div id="group-tabs-bar" class="flex flex-wrap items-center gap-1.5 pb-2 mb-1"></div>
 
       <!-- 狀態與最後開啟組別提示列 -->
@@ -322,10 +325,10 @@
               </select>
             </div>
 
-            <!-- 直接加入組別選項 -->
+            <!-- 直接加入小組別選項 -->
             <div>
               <select id="new-route-group" class="w-full bg-gray-800 border border-indigo-500/40 rounded-lg px-3 py-2 text-xs text-indigo-300 font-medium">
-                <option value="">📁 儲存時加入組別（選填：不加入組別）</option>
+                <option value="">📁 儲存時加入小組別（選填：不加入組別）</option>
               </select>
             </div>
 
@@ -354,7 +357,7 @@
           </button>
           <div id="saved-routes-drawer-body" class="hidden mt-2.5 space-y-2">
             <div class="flex justify-end">
-              <button onclick="closeSettings(); openGroupManager();" class="text-[11px] text-indigo-400 font-bold underline">管理路線組別 ➔</button>
+              <button onclick="closeSettings(); openGroupManager();" class="text-[11px] text-indigo-400 font-bold underline">管理大小組別 ➔</button>
             </div>
             <div id="manage-routes-list" class="space-y-1.5 text-xs pb-1"></div>
           </div>
@@ -364,45 +367,79 @@
     </div>
   </div>
 
-  <!-- 彈出卡片 2：自訂路線組別管理 ＆ 組別排序 Modal -->
+  <!-- 彈出卡片 2：大小組別管理 ＆ 小組別排序 Modal -->
   <div id="group-modal" onclick="if(event.target===this) closeGroupManager()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[84vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
       
       <div class="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-gray-700 bg-gray-800">
         <div>
-          <h3 class="text-base font-bold">📁 自訂路線組別 ＆ 組別排序</h3>
-          <p class="text-[11px] text-gray-400">可建立常用路線組別並調整顯示順序</p>
+          <h3 class="text-base font-bold">📁 大組別與小組別管理 ＆ 排序</h3>
+          <p class="text-[11px] text-gray-400">可將小組別加入「功能組別」或「車站組別」</p>
         </div>
         <button onclick="closeGroupManager()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8 rounded-full text-xl font-bold flex items-center justify-center">&times;</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- 快速分配小組別到大組別卡片 -->
+        <div class="bg-gray-900 p-3.5 rounded-xl border border-amber-500/40 space-y-2.5">
+          <div class="flex justify-between items-center">
+            <p class="text-xs font-bold text-amber-300">🗂️ 將現有小組別加入大組別</p>
+            <div class="inline-flex bg-gray-800 border border-gray-700 rounded-lg p-0.5 text-[11px]">
+              <button type="button" id="assign-macro-func-btn" onclick="selectAssignMacroTarget('function')" class="px-2.5 py-1 rounded-md font-bold bg-indigo-600 text-white">
+                📂 功能組別
+              </button>
+              <button type="button" id="assign-macro-station-btn" onclick="selectAssignMacroTarget('station')" class="px-2.5 py-1 rounded-md font-bold text-gray-400 hover:text-white">
+                🚏 車站組別
+              </button>
+            </div>
+          </div>
+          <div id="macro-assign-checklist" class="max-h-32 overflow-y-auto space-y-1.5 bg-gray-800/60 p-2 rounded-lg border border-gray-700/80 text-xs"></div>
+          <button type="button" onclick="saveMacroGroupAssignments()" class="w-full bg-amber-600 hover:bg-amber-500 py-2 rounded-lg text-xs font-extrabold text-white active:scale-95">
+            ✅ 更新大組別包含的小組別
+          </button>
+        </div>
         
+        <!-- 新增 / 編輯小組別表單 -->
         <div class="bg-gray-900 p-3.5 rounded-xl border border-indigo-500/40 space-y-3">
           <div class="flex justify-between items-center">
-            <p id="group-form-title" class="text-xs font-bold text-indigo-400">➕ 新增自訂組別</p>
+            <p id="group-form-title" class="text-xs font-bold text-indigo-400">➕ 新增小組別</p>
             <button id="group-reset-btn" onclick="resetGroupForm()" class="text-[11px] text-gray-400 underline hidden">取消編輯</button>
           </div>
           <input type="hidden" id="edit-group-id" value="">
 
           <div>
-            <label class="block text-[11px] text-gray-400 mb-1">1. 自訂組別名稱：</label>
+            <label class="block text-[11px] text-gray-400 mb-1">1. 小組別名稱：</label>
             <input id="group-name-input" type="text" placeholder="例如：屋企返工、醫院收工、元朗轉車" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
           </div>
 
           <div>
-            <label class="block text-[11px] text-gray-400 mb-1.5">2. 勾選此組別要同時顯示的巴士路線：</label>
+            <label class="block text-[11px] text-gray-400 mb-1">2. 所屬大組別：</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs font-bold cursor-pointer">
+                <input type="radio" name="group-macro-type" value="function" checked class="text-indigo-500">
+                <span>📂 功能組別</span>
+              </label>
+              <label class="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs font-bold cursor-pointer">
+                <input type="radio" name="group-macro-type" value="station" class="text-teal-500">
+                <span>🚏 車站組別</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1.5">3. 勾選此小組別要同時顯示的巴士路線：</label>
             <div id="group-routes-checklist" class="max-h-40 overflow-y-auto space-y-1.5 bg-gray-800/60 p-2 rounded-lg border border-gray-700/80 text-xs"></div>
           </div>
 
           <button onclick="saveCustomGroup()" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-lg text-sm font-bold text-white active:scale-95">
-            💾 儲存組別設定 (同步 Watch)
+            💾 儲存小組別設定 (同步 Watch)
           </button>
         </div>
 
         <div>
           <div class="flex justify-between items-center mb-2">
-            <p class="text-xs font-bold text-gray-300">已建立的自訂組別 (可上下排序)</p>
+            <p class="text-xs font-bold text-gray-300">已建立的小組別 (顯示所屬大組別 · 可上下排序)</p>
             <span class="text-[10px] text-gray-400">順序同步主頁分頁列</span>
           </div>
           <div id="existing-groups-list" class="space-y-2 text-xs"></div>
@@ -440,21 +477,47 @@
     </div>
   </div>
 
-  <!-- 彈出卡片 4：編輯車程時間 Modal -->
+  <!-- 彈出卡片 4：編輯車程紀錄 Modal (路線、正價車資、上車站、搭車時間) -->
   <div id="edit-time-modal" onclick="if(event.target===this) closeEditTimeModal()" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-4 shadow-2xl">
+    <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-5 border border-gray-700 space-y-3.5 shadow-2xl max-h-[88vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-gray-700 pb-2.5">
-        <h3 class="text-base font-bold">🕒 編輯搭車時間</h3>
+        <h3 class="text-base font-bold text-sky-300">✏️ 編輯車程紀錄（路線 / 車費 / 時間）</h3>
         <button onclick="closeEditTimeModal()" class="text-gray-400 text-2xl font-bold leading-none">&times;</button>
       </div>
-      <div class="space-y-2">
-        <p id="edit-trip-summary" class="text-xs text-gray-300"></p>
-        <label class="block text-xs text-gray-400">選擇日期與時間 (香港時間)：</label>
-        <input id="edit-trip-datetime" type="datetime-local" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2.5 text-sm text-white">
+
+      <!-- 快捷套用已儲存常用路線 -->
+      <div id="edit-trip-presets-box" class="hidden">
+        <label class="block text-[11px] text-gray-400 mb-1.5">⚡ 快捷套用已存路線（自動填入路線、正價及車站）：</label>
+        <div id="edit-trip-presets-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
       </div>
+
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">巴士路線：</label>
+            <input id="edit-trip-route" type="text" placeholder="如 63X" oninput="autoFillEditTripFare()" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm font-bold text-white uppercase">
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="block text-xs text-gray-400">正價車資 ($)：</label>
+              <span id="edit-trip-fare-hint" class="text-[10px] text-emerald-400 font-bold"></span>
+            </div>
+            <input id="edit-trip-fare" type="number" step="0.1" inputmode="decimal" placeholder="如 16.0" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm font-bold text-emerald-300">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">上車站名 (選填)：</label>
+          <input id="edit-trip-stop" type="text" placeholder="例如：天水圍市中心" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-xs text-gray-200">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">日期與時間 (24小時制 · 香港時間)：</label>
+          <input id="edit-trip-datetime" type="datetime-local" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm text-white">
+        </div>
+      </div>
+
       <div class="flex gap-2 pt-1">
-        <button onclick="closeEditTimeModal()" class="w-1/2 bg-gray-700 py-2 rounded-xl text-sm font-bold">取消</button>
-        <button onclick="saveEditedTripTime()" class="w-1/2 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-sm font-bold">儲存時間</button>
+        <button onclick="closeEditTimeModal()" class="w-1/2 bg-gray-700 py-2.5 rounded-xl text-sm font-bold">取消</button>
+        <button onclick="saveEditedTripTime()" class="w-1/2 bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl text-sm font-bold text-white">儲存修改</button>
       </div>
     </div>
   </div>
@@ -505,7 +568,7 @@
           <input id="extra-expense-amount-input" type="number" step="0.1" inputmode="decimal" placeholder="例如：12.5" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm font-bold text-amber-300">
         </div>
         <div>
-          <label class="block text-xs text-gray-400 mb-1">日期與時間 (香港時間)：</label>
+          <label class="block text-xs text-gray-400 mb-1">日期與時間 (24小時制 · 香港時間)：</label>
           <input id="extra-expense-datetime-input" type="datetime-local" class="w-full bg-gray-900 border border-gray-600 rounded-xl px-3 py-2 text-sm text-white">
         </div>
         <div>
@@ -535,10 +598,15 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // 月票 1 張 / 2 張成本與回贈後成本設定
+    // 月票 1 張 / 2 張成本與回贈後成本設定 (2張回贈後成本為 1278.67)
     const PASS_PRICING = {
       1: { cost: 834, rebateCost: 722.67 },
-      2: { cost: 1668, rebateCost: 689.33 }
+      2: { cost: 1668, rebateCost: 1278.67 }
+    };
+
+    const MACRO_GROUP_META = {
+      function: { id: 'function', label: '功能組別', icon: '📂' },
+      station: { id: 'station', label: '車站組別', icon: '🚏' }
     };
 
     const AUTO_STOP_RADIUS_METERS = 50;
@@ -555,6 +623,7 @@
     const STOP_FARES_CACHE_KEY = 'kmb_stop_fares_only_v4';
     const LAST_ACTIVE_GROUP_KEY = 'kmb_last_active_group_v1';
     const LAST_OPENED_NAMED_GROUP_KEY = 'kmb_last_opened_named_group_v1';
+    const LAST_ACTIVE_MACRO_GROUP_KEY = 'kmb_last_active_macro_group_v1';
 
     let savedRoutes = [];
     let customGroups = [];
@@ -563,8 +632,11 @@
     let hasLocalGroupPref = localStorage.getItem(LAST_ACTIVE_GROUP_KEY) !== null;
     let activeGroupFilter = localStorage.getItem(LAST_ACTIVE_GROUP_KEY) || 'auto';
     let lastOpenedNamedGroupId = localStorage.getItem(LAST_OPENED_NAMED_GROUP_KEY) || '';
+    let activeMacroGroup = localStorage.getItem(LAST_ACTIVE_MACRO_GROUP_KEY) || ''; // '' | 'function' | 'station'
+    let assignMacroTarget = 'function';
     let autoMatchedStopInfo = null;
     let isDetectingAutoStop = false;
+    let isEnrichingCoords = false;
 
     let backupBeforeSort = null;
     let routeDistPreview = {};
@@ -598,7 +670,7 @@
       const cachedSettings = JSON.parse(localStorage.getItem(ROUTES_LOCAL_CACHE_KEY) || 'null');
       if (cachedSettings) {
         if (Array.isArray(cachedSettings.list)) savedRoutes = cachedSettings.list;
-        if (Array.isArray(cachedSettings.groups)) customGroups = cachedSettings.groups;
+        if (Array.isArray(cachedSettings.groups)) customGroups = normalizeGroupsMacroType(cachedSettings.groups);
       }
       const cachedTrips = JSON.parse(localStorage.getItem(TRIPS_LOCAL_CACHE_KEY) || 'null');
       if (Array.isArray(cachedTrips)) cloudTrips = cachedTrips;
@@ -623,9 +695,24 @@
       window.history.replaceState({}, '', window.location.pathname);
     }
 
-    // 編輯時間 & 刪除目標
+    // 編輯車程 & 刪除目標
     let editingTripTarget = null;
     let deletingTripTarget = null;
+
+    function normalizeGroupsMacroType(groups) {
+      return (Array.isArray(groups) ? groups : []).map(g => ({
+        ...g,
+        macroType: g.macroType === 'station' ? 'station' : 'function'
+      }));
+    }
+
+    function persistActiveMacroChoice(macroId) {
+      activeMacroGroup = macroId || '';
+      localStorage.setItem(LAST_ACTIVE_MACRO_GROUP_KEY, activeMacroGroup);
+      setDoc(doc(db, "settings", "user_routes"), {
+        lastActiveMacroGroup: activeMacroGroup
+      }, { merge: true }).catch(() => {});
+    }
 
     function persistActiveGroupChoice(filterId) {
       hasLocalGroupPref = true;
@@ -640,12 +727,14 @@
       }, { merge: true }).catch(() => {});
     }
 
+    // 統一 24 小時制香港時間格式化工具
     function getHKTimeInfo(dateObj = new Date()) {
-      const parts = new Intl.DateTimeFormat('en-US', {
+      const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Hong_Kong',
         year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', second: '2-digit',
-        hour12: false
+        hour12: false,
+        hourCycle: 'h23'
       }).formatToParts(dateObj);
       const map = {};
       parts.forEach(p => { map[p.type] = p.value; });
@@ -663,6 +752,24 @@
         monthStr: `${map.year}-${map.month}`,
         datetimeLocal: `${map.year}-${map.month}-${map.day}T${hh}:${mm}`
       };
+    }
+
+    function formatHK24DateTime(timestamp) {
+      const d = new Date(timestamp);
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Hong_Kong',
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        hourCycle: 'h23'
+      }).formatToParts(d);
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      const hh = String(parseInt(map.hour || '0', 10) % 24).padStart(2, '0');
+      const mm = String(map.minute || '00').padStart(2, '0');
+      return `${map.month}/${map.day} ${hh}:${mm}`;
     }
 
     // ==========================================
@@ -720,7 +827,6 @@
 
       const daysToCycleEnd = Math.floor((endUTC.getTime() - todayUTC.getTime()) / 86400000);
 
-      // 計算本月月尾尚餘日數
       const yearNum = parseInt(hk.year, 10);
       const monthNum = parseInt(hk.month, 10);
       const dayNum = parseInt(hk.day, 10);
@@ -1059,7 +1165,6 @@
       return [];
     }
 
-    // 按路線與方向向九巴官網即時取得每站官方正價 (AirFare)
     const fetchedRouteStopFareSet = new Set();
     async function ensureRouteStopFaresLoaded(route, dir = 'O') {
       const rNo = String(route || '').trim().toUpperCase();
@@ -1244,12 +1349,70 @@
     }
 
     // ==========================================
-    // 1. 監聽雲端常用路線、組別、月票購買日、張數與最後開啟組別設定 (同步 Watch)
+    // 1. 監聽雲端常用路線、組別、月票購買日、張數與最後開啟組別設定 (同步 Watch & 鎖機捷徑 GPS 座標)
     // ==========================================
+    async function enrichSavedRoutesWithCoords(routesList) {
+      if (isEnrichingCoords || !Array.isArray(routesList) || routesList.length === 0) return;
+      const needsUpdate = routesList.some(r => {
+        if (!r.stopId) return false;
+        const hasValidLat = typeof r.lat === 'number' && !isNaN(r.lat) && r.lat !== 0;
+        const hasValidLng = typeof r.long === 'number' && !isNaN(r.long) && r.long !== 0;
+        const cleanName = simplifyStopName(r.stopName);
+        return !hasValidLat || !hasValidLng || (cleanName && cleanName !== r.stopName);
+      });
+      if (!needsUpdate) return;
+
+      isEnrichingCoords = true;
+      try {
+        const allStops = await getAllKmbStopsCached();
+        const stopMap = {};
+        allStops.forEach(s => { stopMap[s.stop] = s; });
+
+        let changed = false;
+        const enrichedList = routesList.map(r => {
+          const st = r.stopId ? stopMap[r.stopId] : null;
+          const cleanName = simplifyStopName(r.stopName || (st ? st.name_tc : ''));
+          let lat = typeof r.lat === 'number' && !isNaN(r.lat) ? r.lat : null;
+          let long = typeof r.long === 'number' && !isNaN(r.long) ? r.long : null;
+
+          if (st && st.lat && st.long) {
+            const parsedLat = parseFloat(st.lat);
+            const parsedLng = parseFloat(st.long);
+            if (!isNaN(parsedLat) && !isNaN(parsedLng)) {
+              if (lat !== parsedLat || long !== parsedLng) {
+                lat = parsedLat;
+                long = parsedLng;
+                changed = true;
+              }
+            }
+          }
+          if (cleanName && cleanName !== r.stopName) {
+            changed = true;
+          }
+          return {
+            ...r,
+            stopName: cleanName || r.stopName || '',
+            ...(lat !== null ? { lat } : {}),
+            ...(long !== null ? { long } : {})
+          };
+        });
+
+        if (changed) {
+          savedRoutes = enrichedList;
+          try {
+            localStorage.setItem(ROUTES_LOCAL_CACHE_KEY, JSON.stringify({ list: savedRoutes, groups: customGroups }));
+          } catch { /* 略過 */ }
+          await syncSettingsToCloud(enrichedList, customGroups, passPurchaseDate, passQuantity);
+        }
+      } catch { /* 略過 */ } finally {
+        isEnrichingCoords = false;
+      }
+    }
+
     onSnapshot(doc(db, "settings", "user_routes"), (docSnap) => {
       const data = docSnap.exists() ? docSnap.data() : {};
       savedRoutes = Array.isArray(data.list) ? data.list : [];
-      customGroups = Array.isArray(data.groups) ? data.groups : [];
+      customGroups = normalizeGroupsMacroType(data.groups);
       if (data.passPurchaseDate && data.passPurchaseDate !== passPurchaseDate) {
         passPurchaseDate = data.passPurchaseDate;
         localStorage.setItem(PASS_PURCHASE_DATE_KEY, passPurchaseDate);
@@ -1270,6 +1433,10 @@
         lastOpenedNamedGroupId = data.lastOpenedNamedGroupId;
         localStorage.setItem(LAST_OPENED_NAMED_GROUP_KEY, lastOpenedNamedGroupId);
       }
+      if (localStorage.getItem(LAST_ACTIVE_MACRO_GROUP_KEY) === null && (data.lastActiveMacroGroup === 'function' || data.lastActiveMacroGroup === 'station')) {
+        activeMacroGroup = data.lastActiveMacroGroup;
+        localStorage.setItem(LAST_ACTIVE_MACRO_GROUP_KEY, activeMacroGroup);
+      }
 
       if (activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
         if (!customGroups.some(g => g.id === activeGroupFilter)) {
@@ -1281,6 +1448,8 @@
       try {
         localStorage.setItem(ROUTES_LOCAL_CACHE_KEY, JSON.stringify({ list: savedRoutes, groups: customGroups }));
       } catch { /* 略過 */ }
+
+      enrichSavedRoutesWithCoords(savedRoutes);
 
       populateStep3GroupSelect();
       renderManageList();
@@ -1294,10 +1463,12 @@
     });
 
     async function syncSettingsToCloud(newList = savedRoutes, newGroups = customGroups, newPurchaseDate = passPurchaseDate, newPassQty = passQuantity) {
+      const normalizedGroups = normalizeGroupsMacroType(newGroups);
       const payload = {
         list: newList,
-        groups: newGroups,
+        groups: normalizedGroups,
         lastActiveGroup: activeGroupFilter,
+        lastActiveMacroGroup: activeMacroGroup,
         passQuantity: newPassQty
       };
       if (newPurchaseDate) payload.passPurchaseDate = newPurchaseDate;
@@ -1443,15 +1614,13 @@
         rebateDiffText.className = "text-sky-300";
       }
 
-      // 渲染今期車程紀錄
+      // 渲染今期車程紀錄 (24小時制)
       const historyEl = document.getElementById('history-list');
       if (allTrips.length === 0) {
         historyEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">今期暫無搭車紀錄</p>`;
       } else {
         historyEl.innerHTML = allTrips.map(t => {
-          const timeStr = new Date(t.timestamp).toLocaleString('zh-HK', {
-            timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
-          });
+          const timeStr = formatHK24DateTime(t.timestamp);
           const statusTag = t.source === 'offline'
             ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">待同步</span>`
             : `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded">已同步</span>`;
@@ -1462,15 +1631,15 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-bold text-white bg-red-600/90 px-2 py-0.5 rounded text-xs">${escapeHtml(t.route)}</span>
                   ${statusTag}
-                  <span class="text-xs text-gray-300">${timeStr}</span>
+                  <span class="text-xs text-gray-300 font-mono">${timeStr}</span>
                 </div>
                 ${t.stopName ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(simplifyStopName(t.stopName))}</div>` : ''}
               </div>
               <div class="flex items-center gap-1 flex-shrink-0">
                 <span class="font-bold text-gray-100 mr-1">$${Number(t.fare).toFixed(1)}</span>
-                <button onclick="openEditTimeModal('${escapeJs(t.id)}', '${t.source}', ${t.timestamp}, '${escapeJs(t.route)}', ${t.fare})"
-                  class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-1.5 py-1 rounded text-[11px] font-medium active:scale-95">
-                  🕒
+                <button onclick="openEditTimeModal('${escapeJs(t.id)}', '${t.source}', ${t.timestamp}, '${escapeJs(t.route)}', ${t.fare}, '${escapeJs(t.stopName || '')}')"
+                  class="bg-gray-700 hover:bg-gray-600 text-sky-300 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
+                  編輯
                 </button>
                 <button onclick="openDeleteModal('trip', '${escapeJs(t.id)}', '${t.source}', '${escapeJs(t.route)}', ${t.fare}, ${t.timestamp})"
                   class="bg-red-950/70 hover:bg-red-900 text-red-400 px-2 py-1 rounded text-[11px] font-medium active:scale-95">
@@ -1509,9 +1678,7 @@
       }
 
       listEl.innerHTML = allExtras.map(e => {
-        const timeStr = new Date(e.timestamp).toLocaleString('zh-HK', {
-          timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
-        });
+        const timeStr = formatHK24DateTime(e.timestamp);
         const statusTag = e.source === 'offline'
           ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">待同步</span>`
           : '';
@@ -1522,7 +1689,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-amber-200 bg-amber-600/30 border border-amber-500/40 px-2 py-0.5 rounded text-xs">${escapeHtml(e.title)}</span>
                 ${statusTag}
-                <span class="text-xs text-gray-300">${timeStr}</span>
+                <span class="text-xs text-gray-300 font-mono">${timeStr}</span>
               </div>
               ${e.note ? `<div class="text-[11px] text-gray-400 truncate">${escapeHtml(e.note)}</div>` : ''}
             </div>
@@ -1757,7 +1924,6 @@
       const altBox = document.getElementById('octopus-alt-routes');
       const editExtraBtn = document.getElementById('octopus-edit-extra-btn');
 
-      // 情況 A：非 $0 交通拍卡（金額 > 0）-> 自動寫入「額外交通開支」並累計總計
       if (isPaidFare) {
         const merchantTitle = rawOctopusMerchant || '八達通交通';
         const extraRec = await createExtraExpenseRecord({
@@ -1777,7 +1943,6 @@
         return;
       }
 
-      // 情況 B：非巴士且為 $0 -> 略過
       if (!isBusMerchant || !isZeroFare) {
         banner.classList.remove('hidden');
         titleEl.innerText = '⚠️ 八達通拍卡已略過（非巴士 $0）';
@@ -1786,7 +1951,6 @@
         return;
       }
 
-      // 情況 C：巴士 + $0 -> 今期車程紀錄（月票正價車資推算）
       banner.classList.remove('hidden');
       cardEl.className = 'bg-emerald-900/95 border border-emerald-400 rounded-2xl p-3.5 shadow-xl space-y-2';
       titleEl.className = 'text-xs font-bold text-emerald-300';
@@ -1864,8 +2028,10 @@
         savedRoutes.forEach(r => {
           const rNo = String(r.route || '').toUpperCase();
           const st = stopCoordMap[r.stopId];
-          const dist = (userCoords && st && st.lat && st.long)
-            ? Math.round(getDistanceMeters(userCoords.lat, userCoords.lng, parseFloat(st.lat), parseFloat(st.long)))
+          const latVal = (typeof r.lat === 'number' && !isNaN(r.lat)) ? r.lat : (st && st.lat ? parseFloat(st.lat) : NaN);
+          const lngVal = (typeof r.long === 'number' && !isNaN(r.long)) ? r.long : (st && st.long ? parseFloat(st.long) : NaN);
+          const dist = (userCoords && !isNaN(latVal) && !isNaN(lngVal))
+            ? Math.round(getDistanceMeters(userCoords.lat, userCoords.lng, latVal, lngVal))
             : Infinity;
 
           let score = 0;
@@ -2011,14 +2177,79 @@
     };
 
     // ==========================================
-    // 6. 編輯車程時間、刪除確認 ＆ 新增/手動編輯額外交通開支視窗
+    // 6. 編輯車程紀錄（路線、正價車資、上車站、搭車時間）、刪除確認 ＆ 額外交通開支視窗
     // ==========================================
-    window.openEditTimeModal = (id, source, timestamp, route, fare) => {
+    window.openEditTimeModal = (id, source, timestamp, route, fare, stopName = '') => {
       editingTripTarget = { id, source };
       const hk = getHKTimeInfo(new Date(timestamp));
-      document.getElementById('edit-trip-summary').innerText = `路線：${route}（$${Number(fare).toFixed(1)}）`;
+      document.getElementById('edit-trip-route').value = String(route || '').toUpperCase();
+      document.getElementById('edit-trip-fare').value = Number(fare || 0).toFixed(1);
+      document.getElementById('edit-trip-stop').value = simplifyStopName(stopName);
       document.getElementById('edit-trip-datetime').value = hk.datetimeLocal;
+      const hintEl = document.getElementById('edit-trip-fare-hint');
+      if (hintEl) hintEl.innerText = '';
+
+      const presetsBox = document.getElementById('edit-trip-presets-box');
+      const presetsList = document.getElementById('edit-trip-presets-list');
+      if (savedRoutes.length > 0 && presetsBox && presetsList) {
+        presetsBox.classList.remove('hidden');
+        presetsList.innerHTML = savedRoutes.map((r, idx) => `
+          <button type="button" onclick="applySavedRouteToEditTrip(${idx})"
+            class="bg-gray-900 hover:bg-gray-700 border border-gray-700 text-xs px-2 py-1 rounded-lg font-medium flex items-center gap-1 active:scale-95">
+            <span class="kmb-red text-white font-bold px-1 rounded text-[10px]">${escapeHtml(r.route)}</span>
+            <span class="text-emerald-300 font-bold">$${Number(r.fare).toFixed(1)}</span>
+            <span class="text-[10px] text-gray-400 truncate max-w-[70px]">${escapeHtml(simplifyStopName(r.stopName))}</span>
+          </button>
+        `).join('');
+      } else if (presetsBox) {
+        presetsBox.classList.add('hidden');
+      }
+
       document.getElementById('edit-time-modal').classList.remove('hidden');
+    };
+
+    window.applySavedRouteToEditTrip = (idx) => {
+      const r = savedRoutes[idx];
+      if (!r) return;
+      document.getElementById('edit-trip-route').value = String(r.route || '').toUpperCase();
+      document.getElementById('edit-trip-fare').value = Number(r.fare || 0).toFixed(1);
+      document.getElementById('edit-trip-stop').value = simplifyStopName(r.stopName || '');
+      const hintEl = document.getElementById('edit-trip-fare-hint');
+      if (hintEl) hintEl.innerText = '已套用常用價';
+    };
+
+    window.autoFillEditTripFare = async () => {
+      const route = document.getElementById('edit-trip-route').value.trim().toUpperCase();
+      const hintEl = document.getElementById('edit-trip-fare-hint');
+      if (!route) {
+        if (hintEl) hintEl.innerText = '';
+        return;
+      }
+
+      const matchedSaved = savedRoutes.find(r => String(r.route || '').trim().toUpperCase() === route);
+      if (matchedSaved && Number(matchedSaved.fare) > 0) {
+        document.getElementById('edit-trip-fare').value = Number(matchedSaved.fare).toFixed(1);
+        const stopInput = document.getElementById('edit-trip-stop');
+        if (!stopInput.value.trim() || stopInput.value.trim() === '鎖機自動入帳' || stopInput.value.trim() === '八達通巴士') {
+          stopInput.value = simplifyStopName(matchedSaved.stopName || '');
+        }
+        if (hintEl) hintEl.innerText = '已帶入常用線正價';
+        return;
+      }
+
+      let official = lookupOfficialFare(route, 'O');
+      if (!official && route.length >= 2) {
+        await ensureRouteStopFaresLoaded(route, 'O');
+        if (document.getElementById('edit-trip-route').value.trim().toUpperCase() !== route) return;
+        official = lookupOfficialFare(route, 'O');
+      }
+
+      if (official && Number(official.fare) > 0) {
+        document.getElementById('edit-trip-fare').value = Number(official.fare).toFixed(1);
+        if (hintEl) hintEl.innerText = `官方${official.type}`;
+      } else {
+        if (hintEl) hintEl.innerText = '';
+      }
     };
 
     window.closeEditTimeModal = () => {
@@ -2028,7 +2259,13 @@
 
     window.saveEditedTripTime = async () => {
       if (!editingTripTarget) return;
+      const route = document.getElementById('edit-trip-route').value.trim().toUpperCase();
+      const fare = parseFloat(document.getElementById('edit-trip-fare').value);
+      const stopName = simplifyStopName(document.getElementById('edit-trip-stop').value.trim());
       const val = document.getElementById('edit-trip-datetime').value;
+
+      if (!route) return showToast("⚠️ 請輸入巴士路線號碼", true);
+      if (isNaN(fare) || fare < 0) return showToast("⚠️ 請輸入有效的正價車資", true);
       if (!val) return showToast("⚠️ 請選擇有效的日期與時間", true);
 
       const newTimestamp = new Date(`${val}:00+08:00`).getTime();
@@ -2041,6 +2278,9 @@
         if (source === 'offline') {
           offlineQueue = offlineQueue.map(t => t.id === id ? {
             ...t,
+            route,
+            fare,
+            stopName,
             timestamp: newTimestamp,
             month: newHK.monthStr
           } : t);
@@ -2048,12 +2288,15 @@
           recalculateAndRenderAll();
         } else {
           await updateDoc(doc(db, "trips", id), {
+            route,
+            fare,
+            stopName,
             createdAt: Timestamp.fromMillis(newTimestamp),
             month: newHK.monthStr
           });
         }
         closeEditTimeModal();
-        showToast(`🕒 已更新時間為 ${newHK.month}/${newHK.day} ${String(newHK.hour).padStart(2, '0')}:${String(newHK.minute).padStart(2, '0')}`);
+        showToast(`✅ 已更新：${route} ($${fare.toFixed(1)})`);
       } catch (e) {
         showToast("❌ 更新失敗：" + e.message, true);
       }
@@ -2061,9 +2304,7 @@
 
     window.openDeleteModal = (kind, id, source, title, fare, timestamp) => {
       deletingTripTarget = { kind, id, source };
-      const timeStr = new Date(timestamp).toLocaleString('zh-HK', {
-        timeZone: 'Asia/Hong_Kong', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
-      });
+      const timeStr = formatHK24DateTime(timestamp);
       const label = kind === 'extra' ? '開支項目' : '路線';
       document.getElementById('delete-trip-summary').innerText = `${label}：${title}（$${Number(fare).toFixed(1)}）｜時間：${timeStr}`;
       document.getElementById('delete-confirm-modal').classList.remove('hidden');
@@ -2249,7 +2490,7 @@
     }
 
     // ==========================================
-    // 8. 巴士站 50m 自動定位、無滑動組別篩選、組別/路線排序 ＆ 最後開啟組別
+    // 8. 巴士站 50m 自動定位、大組別(功能/車站)＋小組別篩選、排序 ＆ 最後開啟組別
     // ==========================================
     function getActiveTargetGroup() {
       if (activeGroupFilter && activeGroupFilter !== 'auto' && activeGroupFilter !== 'none') {
@@ -2258,7 +2499,58 @@
       return null;
     }
 
+    function renderMacroGroupTabs() {
+      const macroBar = document.getElementById('macro-group-tabs-bar');
+      if (!macroBar) return;
+
+      const funcCount = customGroups.filter(g => (g.macroType || 'function') === 'function').length;
+      const stationCount = customGroups.filter(g => g.macroType === 'station').length;
+
+      const isFuncActive = activeMacroGroup === 'function';
+      const isStationActive = activeMacroGroup === 'station';
+
+      macroBar.innerHTML = `
+        <button onclick="selectMacroGroup('function')"
+          class="py-1.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 ${isFuncActive ? 'bg-indigo-600 text-white ring-2 ring-indigo-400/60 shadow' : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
+          <span>📂 功能組別</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isFuncActive ? 'bg-black/30 text-white' : 'bg-gray-800 text-gray-400'}">${funcCount}</span>
+        </button>
+        <button onclick="selectMacroGroup('station')"
+          class="py-1.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 ${isStationActive ? 'bg-teal-600 text-white ring-2 ring-teal-400/60 shadow' : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
+          <span>🚏 車站組別</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isStationActive ? 'bg-black/30 text-white' : 'bg-gray-800 text-gray-400'}">${stationCount}</span>
+        </button>
+      `;
+    }
+
+    window.selectMacroGroup = (macroId) => {
+      if (activeMacroGroup === macroId) {
+        persistActiveMacroChoice('');
+      } else {
+        persistActiveMacroChoice(macroId);
+        // 若目前選取的小組別不屬於該大組別，自動切換為該大組別第一個小組別（或取消選取）
+        const currentSub = getActiveTargetGroup();
+        if (currentSub && (currentSub.macroType || 'function') !== macroId) {
+          const firstInMacro = customGroups.find(g => (g.macroType || 'function') === macroId);
+          if (firstInMacro) {
+            activeGroupFilter = firstInMacro.id;
+            autoMatchedStopInfo = null;
+            persistActiveGroupChoice(firstInMacro.id);
+          } else {
+            activeGroupFilter = 'none';
+            autoMatchedStopInfo = null;
+            persistActiveGroupChoice('none');
+          }
+        }
+      }
+      renderGroupTabs();
+      renderUnifiedRouteCards();
+      refreshAllEtas();
+    };
+
     function renderGroupTabs() {
+      renderMacroGroupTabs();
+
       const bar = document.getElementById('group-tabs-bar');
       const hint = document.getElementById('group-auto-hint');
       const recheckBtn = document.getElementById('recheck-stop-gps-btn');
@@ -2274,32 +2566,45 @@
         </button>
       `);
 
-      // 2. 自訂組別按鈕
-      customGroups.forEach((g, idx) => {
+      // 2. 依大組別篩選後的小組別按鈕（保留原始 customGroups index 以便正確排序）
+      const visibleGroupsWithGlobalIdx = customGroups
+        .map((g, globalIdx) => ({ g, globalIdx }))
+        .filter(({ g }) => !activeMacroGroup || (g.macroType || 'function') === activeMacroGroup);
+
+      visibleGroupsWithGlobalIdx.forEach(({ g, globalIdx }) => {
         const isSelected = activeGroupFilter === g.id;
+        const isStation = g.macroType === 'station';
+        const macroIcon = !activeMacroGroup ? (isStation ? '🚏' : '📂') : '';
+        const activeColorClass = isStation
+          ? 'bg-teal-600 text-white ring-2 ring-teal-400/60 shadow'
+          : 'bg-indigo-600 text-white ring-2 ring-indigo-400/60 shadow';
+
         if (isMainSortMode) {
           pills.push(`
             <div data-tab-id="${escapeHtml(g.id)}"
-              class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold border ${isSelected ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-gray-900 border-amber-500/50 text-gray-200'}">
-              <button onclick="moveCustomGroup(${idx}, 'up')" ${idx === 0 ? 'disabled' : ''} class="disabled:opacity-30 text-amber-300 px-1 active:scale-90" title="左移">◀</button>
-              <span onclick="selectGroupFilter('${escapeJs(g.id)}')" class="cursor-pointer">${escapeHtml(g.name)}</span>
-              <button onclick="moveCustomGroup(${idx}, 'down')" ${idx === customGroups.length - 1 ? 'disabled' : ''} class="disabled:opacity-30 text-amber-300 px-1 active:scale-90" title="右移">▶</button>
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold border ${isSelected ? (isStation ? 'bg-teal-600 border-teal-400 text-white' : 'bg-indigo-600 border-indigo-400 text-white') : 'bg-gray-900 border-amber-500/50 text-gray-200'}">
+              <button onclick="moveCustomGroup(${globalIdx}, 'up')" ${globalIdx === 0 ? 'disabled' : ''} class="disabled:opacity-30 text-amber-300 px-1 active:scale-90" title="左移">◀</button>
+              <span onclick="selectGroupFilter('${escapeJs(g.id)}')" class="cursor-pointer">${macroIcon}${escapeHtml(g.name)}</span>
+              <button onclick="moveCustomGroup(${globalIdx}, 'down')" ${globalIdx === customGroups.length - 1 ? 'disabled' : ''} class="disabled:opacity-30 text-amber-300 px-1 active:scale-90" title="右移">▶</button>
             </div>
           `);
         } else {
           pills.push(`
             <button data-tab-id="${escapeHtml(g.id)}" onclick="selectGroupFilter('${escapeJs(g.id)}')"
-              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isSelected ? 'bg-indigo-600 text-white ring-2 ring-indigo-400/60 shadow' : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
-              ${escapeHtml(g.name)} (${(g.routeKeys || []).length})
+              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isSelected ? activeColorClass : 'bg-gray-900 text-gray-300 border border-gray-700 hover:bg-gray-800'}">
+              ${macroIcon}${escapeHtml(g.name)} (${(g.routeKeys || []).length})
             </button>
           `);
         }
       });
 
-      if (customGroups.length === 0) {
+      if (visibleGroupsWithGlobalIdx.length === 0) {
+        const emptyLabel = activeMacroGroup
+          ? `➕ 新增${MACRO_GROUP_META[activeMacroGroup].label}`
+          : '➕ 新增組別';
         pills.push(`
-          <button onclick="openGroupManager()" class="text-[11px] bg-gray-900 hover:bg-gray-700 text-indigo-300 border border-indigo-500/40 px-2.5 py-1 rounded-full">
-            ➕ 新增組別
+          <button onclick="openGroupManager('${activeMacroGroup || 'function'}')" class="text-[11px] bg-gray-900 hover:bg-gray-700 text-indigo-300 border border-indigo-500/40 px-2.5 py-1 rounded-full">
+            ${emptyLabel}
           </button>
         `);
       }
@@ -2309,6 +2614,7 @@
       const lastNamedGroup = lastOpenedNamedGroupId
         ? customGroups.find(g => g.id === lastOpenedNamedGroupId)
         : null;
+      const macroTag = activeMacroGroup ? `【${MACRO_GROUP_META[activeMacroGroup].label}】` : '';
 
       if (activeGroupFilter === 'auto') {
         recheckBtn.classList.remove('hidden');
@@ -2324,11 +2630,12 @@
         recheckBtn.classList.add('hidden');
         const tg = getActiveTargetGroup();
         if (tg) {
-          hint.innerText = `📂 最後開啟組別：${tg.name}（再點一次取消選取）`;
+          const mLabel = MACRO_GROUP_META[tg.macroType || 'function'].label;
+          hint.innerText = `📂 ${mLabel} ▸ ${tg.name}（再點一次取消選取）`;
         } else {
           hint.innerText = lastNamedGroup
-            ? `📋 未選擇組別 · 顯示全部（上次開啟組別：${lastNamedGroup.name}）`
-            : `📋 未選擇組別 · 顯示全部已存路線`;
+            ? `📋 ${macroTag}未選擇小組別 · 顯示全部（上次開啟：${lastNamedGroup.name}）`
+            : `📋 ${macroTag}未選擇小組別 · 顯示全部已存路線`;
         }
       }
     }
@@ -2742,8 +3049,10 @@
           const distMap = {};
           savedRoutes.forEach(r => {
             const st = stopCoordMap[r.stopId];
-            if (st && st.lat && st.long) {
-              distMap[getRouteKey(r)] = Math.round(getDistanceMeters(latitude, longitude, parseFloat(st.lat), parseFloat(st.long)));
+            const latVal = (typeof r.lat === 'number' && !isNaN(r.lat)) ? r.lat : (st && st.lat ? parseFloat(st.lat) : NaN);
+            const lngVal = (typeof r.long === 'number' && !isNaN(r.long)) ? r.long : (st && st.long ? parseFloat(st.long) : NaN);
+            if (!isNaN(latVal) && !isNaN(lngVal)) {
+              distMap[getRouteKey(r)] = Math.round(getDistanceMeters(latitude, longitude, latVal, lngVal));
             }
           });
           routeDistPreview = distMap;
@@ -2835,7 +3144,7 @@
         return;
       }
 
-      // 模式 B：顯示指定組別路線，或（未選擇組別 / 自動定位未進入 50m 範圍）顯示全部已儲存路線
+      // 模式 B：顯示指定小組別路線，或（未選擇小組別 / 自動定位未進入 50m 範圍）顯示全部已儲存路線
       if (savedRoutes.length === 0) {
         container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">尚未儲存路線，請按右上角「定位搜站 / 管理」新增</p>`;
         return;
@@ -2956,10 +3265,11 @@
     }, 30000);
 
     // ==========================================
-    // 9. 自訂組別管理 ＆ 組別排序控制
+    // 9. 大組別（功能組別 / 車站組別）＆ 小組別管理 ＆ 排序控制
     // ==========================================
-    window.openGroupManager = () => {
-      resetGroupForm();
+    window.openGroupManager = (defaultMacro = 'function') => {
+      resetGroupForm(defaultMacro);
+      selectAssignMacroTarget(defaultMacro === 'station' ? 'station' : 'function');
       renderGroupChecklist([]);
       renderExistingGroupsList();
       document.getElementById('group-modal').classList.remove('hidden');
@@ -2967,6 +3277,69 @@
 
     window.closeGroupManager = () => {
       document.getElementById('group-modal').classList.add('hidden');
+    };
+
+    window.selectAssignMacroTarget = (macroType) => {
+      assignMacroTarget = macroType === 'station' ? 'station' : 'function';
+      const funcBtn = document.getElementById('assign-macro-func-btn');
+      const stationBtn = document.getElementById('assign-macro-station-btn');
+      if (funcBtn && stationBtn) {
+        if (assignMacroTarget === 'function') {
+          funcBtn.className = 'px-2.5 py-1 rounded-md font-bold bg-indigo-600 text-white';
+          stationBtn.className = 'px-2.5 py-1 rounded-md font-bold text-gray-400 hover:text-white';
+        } else {
+          funcBtn.className = 'px-2.5 py-1 rounded-md font-bold text-gray-400 hover:text-white';
+          stationBtn.className = 'px-2.5 py-1 rounded-md font-bold bg-teal-600 text-white';
+        }
+      }
+      renderMacroAssignChecklist();
+    };
+
+    function renderMacroAssignChecklist() {
+      const box = document.getElementById('macro-assign-checklist');
+      if (!box) return;
+      if (customGroups.length === 0) {
+        box.innerHTML = `<p class="text-gray-500">尚未建立任何小組別，請先在下方新增小組別</p>`;
+        return;
+      }
+      box.innerHTML = customGroups.map(g => {
+        const currentMacro = g.macroType === 'station' ? 'station' : 'function';
+        const isChecked = currentMacro === assignMacroTarget;
+        const otherBadge = !isChecked
+          ? `<span class="text-[10px] text-gray-400 ml-auto">目前：${MACRO_GROUP_META[currentMacro].label}</span>`
+          : `<span class="text-[10px] text-emerald-400 ml-auto">已加入</span>`;
+        return `
+          <label class="flex items-center gap-2 p-1.5 rounded hover:bg-gray-700/70 cursor-pointer">
+            <input type="checkbox" name="macro-assign-chk" value="${escapeHtml(g.id)}" ${isChecked ? 'checked' : ''} class="rounded text-amber-500">
+            <span class="text-gray-100 font-bold truncate">${escapeHtml(g.name)}</span>
+            <span class="text-[10px] text-gray-400">(${(g.routeKeys || []).length}線)</span>
+            ${otherBadge}
+          </label>
+        `;
+      }).join('');
+    }
+
+    window.saveMacroGroupAssignments = async () => {
+      if (customGroups.length === 0) return showToast("⚠️ 尚未建立任何小組別", true);
+      const checkedIds = new Set(
+        Array.from(document.querySelectorAll('input[name="macro-assign-chk"]:checked')).map(el => el.value)
+      );
+      const otherMacro = assignMacroTarget === 'function' ? 'station' : 'function';
+
+      const updatedGroups = customGroups.map(g => {
+        if (checkedIds.has(g.id)) {
+          return { ...g, macroType: assignMacroTarget };
+        }
+        if ((g.macroType || 'function') === assignMacroTarget) {
+          return { ...g, macroType: otherMacro };
+        }
+        return g;
+      });
+
+      await syncSettingsToCloud(savedRoutes, updatedGroups);
+      renderMacroAssignChecklist();
+      renderExistingGroupsList();
+      showToast(`✅ 已更新「${MACRO_GROUP_META[assignMacroTarget].label}」內的小組別`);
     };
 
     function renderGroupChecklist(selectedKeys = []) {
@@ -2990,11 +3363,24 @@
       }).join('');
     }
 
-    window.resetGroupForm = () => {
+    function setGroupFormMacroRadio(macroType) {
+      const targetVal = macroType === 'station' ? 'station' : 'function';
+      document.querySelectorAll('input[name="group-macro-type"]').forEach(el => {
+        el.checked = (el.value === targetVal);
+      });
+    }
+
+    function getSelectedFormMacroRadio() {
+      const checked = document.querySelector('input[name="group-macro-type"]:checked');
+      return checked && checked.value === 'station' ? 'station' : 'function';
+    }
+
+    window.resetGroupForm = (defaultMacro = 'function') => {
       document.getElementById('edit-group-id').value = '';
-      document.getElementById('group-form-title').innerText = '➕ 新增自訂組別';
+      document.getElementById('group-form-title').innerText = '➕ 新增小組別';
       document.getElementById('group-reset-btn').classList.add('hidden');
       document.getElementById('group-name-input').value = '';
+      setGroupFormMacroRadio(defaultMacro);
       renderGroupChecklist([]);
     };
 
@@ -3002,16 +3388,18 @@
       const g = customGroups.find(x => x.id === groupId);
       if (!g) return;
       document.getElementById('edit-group-id').value = g.id;
-      document.getElementById('group-form-title').innerText = `✏️ 編輯組別：${g.name}`;
+      document.getElementById('group-form-title').innerText = `✏️ 編輯小組別：${g.name}`;
       document.getElementById('group-reset-btn').classList.remove('hidden');
       document.getElementById('group-name-input').value = g.name;
+      setGroupFormMacroRadio(g.macroType || 'function');
       renderGroupChecklist(g.routeKeys || []);
     };
 
     window.saveCustomGroup = async () => {
       const name = document.getElementById('group-name-input').value.trim();
-      if (!name) return showToast("⚠️ 請輸入組別名稱", true);
+      if (!name) return showToast("⚠️ 請輸入小組別名稱", true);
 
+      const macroType = getSelectedFormMacroRadio();
       const checkedKeys = Array.from(document.querySelectorAll('input[name="group-route-chk"]:checked')).map(el => el.value);
       if (checkedKeys.length === 0) return showToast("⚠️ 請至少勾選一條巴士路線", true);
 
@@ -3030,6 +3418,7 @@
       const groupObj = {
         id: editId || ('grp_' + Date.now()),
         name,
+        macroType,
         routeKeys: orderedKeys
       };
 
@@ -3039,10 +3428,14 @@
 
       activeGroupFilter = groupObj.id;
       persistActiveGroupChoice(groupObj.id);
+      if (activeMacroGroup && activeMacroGroup !== macroType) {
+        persistActiveMacroChoice(macroType);
+      }
       await syncSettingsToCloud(savedRoutes, updatedGroups);
-      resetGroupForm();
+      resetGroupForm(macroType);
+      renderMacroAssignChecklist();
       renderExistingGroupsList();
-      showToast(`💾 已儲存組別「${name}」`);
+      showToast(`💾 已儲存「${name}」（${MACRO_GROUP_META[macroType].label}）`);
     };
 
     window.moveCustomGroup = async (idx, direction) => {
@@ -3058,8 +3451,9 @@
         return;
       }
       await syncSettingsToCloud(savedRoutes, updated);
+      renderMacroAssignChecklist();
       renderExistingGroupsList();
-      showToast("✅ 已更新組別排序");
+      showToast("✅ 已更新小組別排序");
     };
 
     window.deleteCustomGroup = async (groupId) => {
@@ -3074,23 +3468,30 @@
         localStorage.removeItem(LAST_OPENED_NAMED_GROUP_KEY);
       }
       await syncSettingsToCloud(savedRoutes, updatedGroups);
+      renderMacroAssignChecklist();
       renderExistingGroupsList();
-      showToast("🗑️ 已刪除組別");
+      showToast("🗑️ 已刪除小組別");
     };
 
     function renderExistingGroupsList() {
       const listEl = document.getElementById('existing-groups-list');
       if (customGroups.length === 0) {
-        listEl.innerHTML = `<p class="text-gray-500">尚未建立任何組別</p>`;
+        listEl.innerHTML = `<p class="text-gray-500">尚未建立任何小組別</p>`;
         return;
       }
       listEl.innerHTML = customGroups.map((g, idx) => {
+        const isStation = g.macroType === 'station';
+        const macroBadge = isStation
+          ? `<span class="text-[10px] bg-teal-500/20 text-teal-300 border border-teal-500/40 px-1.5 py-0.5 rounded font-bold">🚏 車站組別</span>`
+          : `<span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-1.5 py-0.5 rounded font-bold">📂 功能組別</span>`;
+
         return `
           <div class="bg-gray-900 p-2.5 rounded-xl border border-gray-700 flex justify-between items-center gap-2">
             <div class="min-w-0">
               <div class="font-bold text-gray-100 flex items-center gap-1.5 flex-wrap">
                 <span class="text-gray-400">${idx + 1}.</span>
                 <span>${escapeHtml(g.name)}</span>
+                ${macroBadge}
               </div>
               <div class="text-[11px] text-gray-400 mt-0.5 pl-4">包含 ${(g.routeKeys || []).length} 條路線</div>
             </div>
@@ -3110,7 +3511,7 @@
     }
 
     // ==========================================
-    // 10. GPS 即時定位搜站、直接記賬 & 加入組別儲存路線
+    // 10. GPS 即時定位搜站、直接記賬 & 加入組別儲存路線 (自動儲存 lat / long 座標)
     // ==========================================
     function getDistanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000;
@@ -3139,10 +3540,11 @@
       const sel = document.getElementById('new-route-group');
       if (!sel) return;
       const prevVal = sel.value;
-      const baseOpt = `<option value="">📁 儲存時加入組別（選填：不加入組別）</option>`;
-      const groupOpts = customGroups.map(g =>
-        `<option value="${escapeHtml(g.id)}">📁 直接加入組別：${escapeHtml(g.name)}</option>`
-      ).join('');
+      const baseOpt = `<option value="">📁 儲存時加入小組別（選填：不加入組別）</option>`;
+      const groupOpts = customGroups.map(g => {
+        const mInfo = MACRO_GROUP_META[g.macroType || 'function'];
+        return `<option value="${escapeHtml(g.id)}">${mInfo.icon} [${mInfo.label}] ${escapeHtml(g.name)}</option>`;
+      }).join('');
       sel.innerHTML = baseOpt + groupOpts;
       if (prevVal && customGroups.some(g => g.id === prevVal)) {
         sel.value = prevVal;
@@ -3574,6 +3976,23 @@
         dest = await fetchRouteDestTc(route, dir);
       }
 
+      let lat = null;
+      let long = null;
+      if (stopId) {
+        try {
+          const allStops = await getAllKmbStopsCached();
+          const matchedStop = allStops.find(s => s.stop === stopId);
+          if (matchedStop && matchedStop.lat && matchedStop.long) {
+            const pLat = parseFloat(matchedStop.lat);
+            const pLng = parseFloat(matchedStop.long);
+            if (!isNaN(pLat) && !isNaN(pLng)) {
+              lat = pLat;
+              long = pLng;
+            }
+          }
+        } catch { /* 略過 */ }
+      }
+
       const newRouteObj = {
         id: 'r_' + Date.now(),
         route,
@@ -3581,7 +4000,9 @@
         stopName,
         dest,
         stopId,
-        dir
+        dir,
+        ...(lat !== null ? { lat } : {}),
+        ...(long !== null ? { long } : {})
       };
 
       const updatedRoutes = [...savedRoutes, newRouteObj];
@@ -3633,11 +4054,19 @@
         const destText = r.dest ? `往 ${escapeHtml(r.dest)}` : (r.dir === 'I' ? '回程' : '去程');
         const routeKey = getRouteKey(r);
         const matchedGroups = customGroups.filter(g => Array.isArray(g.routeKeys) && g.routeKeys.includes(routeKey));
+        const hasCoords = typeof r.lat === 'number' && typeof r.long === 'number';
+        const coordBadge = hasCoords
+          ? `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded font-medium">📍GPS已就緒</span>`
+          : '';
         const groupsHtml = matchedGroups.length > 0
-          ? `<div class="flex items-center gap-1 flex-wrap pl-4 mt-1">${matchedGroups.map(g =>
-              `<span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-1.5 py-0.5 rounded font-medium">📁 ${escapeHtml(g.name)}</span>`
-            ).join('')}</div>`
-          : `<div class="text-[10px] text-gray-500 pl-4 mt-0.5">📁 未加入組別</div>`;
+          ? `<div class="flex items-center gap-1 flex-wrap pl-4 mt-1">${coordBadge}${matchedGroups.map(g => {
+              const mInfo = MACRO_GROUP_META[g.macroType || 'function'];
+              const pillColor = g.macroType === 'station'
+                ? 'bg-teal-500/20 text-teal-300 border-teal-500/30'
+                : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30';
+              return `<span class="text-[10px] ${pillColor} border px-1.5 py-0.5 rounded font-medium">${mInfo.icon} ${escapeHtml(g.name)}</span>`;
+            }).join('')}</div>`
+          : `<div class="flex items-center gap-1 flex-wrap pl-4 mt-0.5">${coordBadge}<span class="text-[10px] text-gray-500">📁 未加入組別</span></div>`;
 
         return `
           <div class="flex justify-between items-center bg-gray-800/80 p-2 rounded-lg border border-gray-700/80 gap-2">
